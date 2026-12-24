@@ -3,8 +3,12 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import Button from "@/components/ui/Button";
+import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
+import ActionMenu from "@/components/ui/ActionMenu";
+import { useUpdateSchoolRequest, useDeleteSchoolRequest } from "../hooks/useUpdateSchoolRequest";
 import { formatDate, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
 import type { VacancyRecord } from "../types";
@@ -17,8 +21,17 @@ type Props = {
 
 export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }: Props) {
   const { t, lang } = useLang();
+  const ar = lang === "ar";
+  const router = useRouter();
+  const del = useDeleteSchoolRequest();
   const start = lang === "ar" ? "text-right" : "text-left";
   const end = lang === "ar" ? "text-left" : "text-right";
+
+  const openRow = (id: string, event: React.MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, select, [role='combobox'], [role='listbox']")) return;
+    router.push(`/schools/${id}`);
+  };
 
   return (
     <GlassCard className="overflow-hidden p-0">
@@ -40,7 +53,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }
               const isOpen = vacancy.status === "Open";
               const isParent = vacancy.school.applicantType === "individual";
               return (
-                <tr key={vacancy.id} className="transition hover:bg-white/5">
+                <tr key={vacancy.id} onClick={(e) => openRow(vacancy.id, e)} className="cursor-pointer transition hover:bg-white/5">
                   <td className="px-6 py-4">
                     <Link href={`/schools/${vacancy.id}`} className="font-semibold text-white hover:text-teal-200">{vacancy.school.name}</Link>
                     <p className="text-xs text-slate-400">
@@ -71,7 +84,8 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }
                     </span>
                   </td>
                   <td className={`px-6 py-4 ${end}`}>
-                    <Button
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
                       variant={isOpen ? "ghost" : "primary"}
                       onClick={() => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open")}
                       disabled={togglingId === vacancy.id}
@@ -79,6 +93,15 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }
                     >
                       {isOpen ? t.requests.close : t.requests.reopen}
                     </Button>
+                       <ActionMenu
+                         label={t.common.actions}
+                         items={[
+                           { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}`) },
+                           { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open") },
+                           { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id); }, tone: "danger" },
+                         ]}
+                       />
+                     </div>
                   </td>
                 </tr>
               );

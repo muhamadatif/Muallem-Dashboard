@@ -1,10 +1,14 @@
 "use client";
 
+import React from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
+import ActionMenu from "@/components/ui/ActionMenu";
+import { useUpdateTeacher, useDeleteTeacher } from "../hooks/useUpdateTeacher";
 import { availabilityLabel, formatDate, localName, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
 import type { TeacherRecord } from "../types";
@@ -17,8 +21,17 @@ type Props = {
 
 export default function TeachersTable({ teachers, onToggleVerified, verifyingId }: Props) {
   const { t, lang } = useLang();
+  const ar = lang === "ar";
+  const router = useRouter();
+  const del = useDeleteTeacher();
   const start = lang === "ar" ? "text-right" : "text-left";
   const end = lang === "ar" ? "text-left" : "text-right";
+
+  const openRow = (id: string, event: React.MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, select, [role='combobox'], [role='listbox']")) return;
+    router.push(`/teachers/${id}`);
+  };
 
   return (
     <GlassCard className="overflow-hidden p-0">
@@ -38,7 +51,7 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
           </thead>
           <tbody className="divide-y divide-white/5">
             {teachers.map((teacher) => (
-              <tr key={teacher.id} className="transition hover:bg-white/5">
+              <tr key={teacher.id} onClick={(e) => openRow(teacher.id, e)} className="cursor-pointer transition hover:bg-white/5">
                 <td className="px-6 py-4">
                   <Link href={`/teachers/${teacher.id}`} className="font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
                   <p className="text-xs text-slate-400">
@@ -66,14 +79,23 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
                   </span>
                 </td>
                 <td className={`px-6 py-4 ${end}`}>
-                  <Button
-                    variant={teacher.verified ? "ghost" : "primary"}
-                    onClick={() => onToggleVerified(teacher.id, !teacher.verified)}
-                    disabled={verifyingId === teacher.id}
-                    className="h-9 px-3 text-xs"
-                  >
-                    {teacher.verified ? t.teachers.unverify : t.teachers.verify}
-                  </Button>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant={teacher.verified ? "ghost" : "primary"}
+                      onClick={() => onToggleVerified(teacher.id, !teacher.verified)}
+                      disabled={verifyingId === teacher.id}
+                      className="h-9 px-3 text-xs"
+                    >
+                      {teacher.verified ? t.teachers.unverify : t.teachers.verify}
+                    </Button>
+                    <ActionMenu
+                      label={t.common.actions}
+                      items={[
+                        { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}`) },
+                        { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id); }, tone: "danger" },
+                      ]}
+                    />
+                  </div>
                 </td>
               </tr>
             ))}

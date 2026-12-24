@@ -7,8 +7,12 @@ import Button from "@/components/ui/Button";
 import CandidateSelect from "@/features/matching/components/CandidateSelect";
 import MatchList from "@/features/matching/components/MatchList";
 import type { MatchStatus } from "@/features/matching/types";
+import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
+import ActionMenu from "@/components/ui/ActionMenu";
+import { useDeleteSchoolRequest } from "../hooks/useUpdateSchoolRequest";
 import { formatDate, formatSalary, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
 import type { VacancyRecord } from "../types";
@@ -43,11 +47,21 @@ export default function VacancyCard({
   onStatusChange,
 }: Props) {
   const { t, lang } = useLang();
+  const ar = lang === "ar";
+  const router = useRouter();
+  const del = useDeleteSchoolRequest();
   const isOpen = vacancy.status === "Open";
   const { school } = vacancy;
   const isParent = school.applicantType === "individual";
 
+  const openCard = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button, a, input, select, [role='combobox'], [role='listbox']")) return;
+    router.push(`/schools/${vacancy.id}`);
+  };
+
   return (
+    <div onClick={openCard} className="cursor-pointer">
     <GlassCard className="flex flex-col gap-5 p-5 transition duration-300 hover:border-white/20 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
@@ -55,13 +69,23 @@ export default function VacancyCard({
             <Building2 aria-hidden="true" className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <Link href={`/schools/${vacancy.id}`} className="truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
+            <Link href={`/schools/${vacancy.id}`} className="relative z-10 min-w-0 truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
             <p className="truncate text-sm text-slate-400">
               {isParent ? t.common.parentTutoring : schoolTypeLabel(school.type, lang)} · {placeLabel(school.city, school.district, lang)}
             </p>
           </div>
         </div>
-        <Badge tone={isOpen ? "teal" : "slate"}>{isOpen ? t.open : t.closed}</Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          <Badge tone={isOpen ? "teal" : "slate"}>{isOpen ? t.open : t.closed}</Badge>
+          <ActionMenu
+            label={t.common.actions}
+            items={[
+              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}`) },
+              { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(isOpen ? "Closed" : "Open") },
+              { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }, tone: "danger" },
+            ]}
+          />
+        </div>
       </div>
 
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -122,5 +146,6 @@ export default function VacancyCard({
         />
       </div>
     </GlassCard>
+    </div>
   );
 }

@@ -8,7 +8,11 @@ import CandidateSelect from "@/features/matching/components/CandidateSelect";
 import MatchList from "@/features/matching/components/MatchList";
 import type { MatchStatus } from "@/features/matching/types";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import React from "react";
 import { useLang } from "@/lib/i18n";
+import ActionMenu from "@/components/ui/ActionMenu";
+import { useDeleteTeacher } from "../hooks/useUpdateTeacher";
 import { availabilityLabel, formatDate, formatSalary, initials, placeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
 import type { TeacherRecord } from "../types";
@@ -43,8 +47,18 @@ export default function TeacherCard({
   onStatusChange,
 }: Props) {
   const { t, lang } = useLang();
+  const ar = lang === "ar";
+  const router = useRouter();
+  const del = useDeleteTeacher();
+
+  const openCard = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button, a, input, select, [role='combobox'], [role='listbox']")) return;
+    router.push(`/teachers/${teacher.id}`);
+  };
 
   return (
+    <div onClick={openCard} className="cursor-pointer">
     <GlassCard className="flex flex-col gap-5 p-5 transition duration-300 hover:border-white/20 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
@@ -52,19 +66,28 @@ export default function TeacherCard({
             {initials(teacher.fullName)}
           </div>
           <div className="min-w-0">
-            <Link href={`/teachers/${teacher.id}`} className="truncate text-base font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
+            <Link href={`/teachers/${teacher.id}`} className="relative z-10 truncate text-base font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
             <p className="truncate text-sm text-slate-400">{formatSubjects(teacher.subjects, lang)}</p>
           </div>
         </div>
-        {teacher.verified ? (
-          <Badge tone="emerald">
-            <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" /> {t.teachers.verifiedBadge}
-          </Badge>
-        ) : (
-          <Badge tone="amber">
-            <Clock aria-hidden="true" className="h-3.5 w-3.5" /> {t.teachers.pendingBadge}
-          </Badge>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {teacher.verified ? (
+            <Badge tone="emerald">
+              <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" /> {t.teachers.verifiedBadge}
+            </Badge>
+          ) : (
+            <Badge tone="amber">
+              <Clock aria-hidden="true" className="h-3.5 w-3.5" /> {t.teachers.pendingBadge}
+            </Badge>
+          )}
+          <ActionMenu
+            label={t.common.actions}
+            items={[
+              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}`) },
+              { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id); }, tone: "danger" },
+            ]}
+          />
+        </div>
       </div>
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -111,5 +134,6 @@ export default function TeacherCard({
         />
       </div>
     </GlassCard>
+    </div>
   );
 }
