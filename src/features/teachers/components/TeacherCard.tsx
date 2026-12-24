@@ -60,13 +60,13 @@ export default function TeacherCard({
   return (
     <div onClick={openCard} className="cursor-pointer">
     <GlassCard className="flex flex-col gap-5 p-5 transition duration-300 hover:border-white/20 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400/80 to-teal-700 text-sm font-bold text-white shadow-lg shadow-teal-500/20">
             {initials(teacher.fullName)}
           </div>
-          <div className="min-w-0">
-            <Link href={`/teachers/${teacher.id}`} className="relative z-10 truncate text-base font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
+          <div className="min-w-0 flex-1">
+            <Link href={`/teachers/${teacher.id}`} className="relative z-10 block w-full truncate text-base font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
             <p className="truncate text-sm text-slate-400">{formatSubjects(teacher.subjects, lang)}</p>
           </div>
         </div>
@@ -83,7 +83,7 @@ export default function TeacherCard({
           <ActionMenu
             label={t.common.actions}
             items={[
-              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}`) },
+              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}/edit`) },
               { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id); }, tone: "danger" },
             ]}
           />

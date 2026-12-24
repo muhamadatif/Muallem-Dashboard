@@ -85,18 +85,10 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }
                   </td>
                   <td className={`px-6 py-4 ${end}`}>
                     <div className="flex items-center justify-end gap-2">
-                      <Button
-                      variant={isOpen ? "ghost" : "primary"}
-                      onClick={() => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open")}
-                      disabled={togglingId === vacancy.id}
-                      className="h-9 px-3 text-xs"
-                    >
-                      {isOpen ? t.requests.close : t.requests.reopen}
-                    </Button>
                        <ActionMenu
                          label={t.common.actions}
                          items={[
-                           { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}`) },
+                           { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
                            { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open") },
                            { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id); }, tone: "danger" },
                          ]}

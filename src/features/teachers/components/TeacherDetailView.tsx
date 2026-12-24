@@ -2,12 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
 import Button from "@/components/ui/Button";
 import GlassCard from "@/components/ui/GlassCard";
 import { useLang } from "@/lib/i18n";
 import { fetchTeachers } from "@/features/teachers/services/teachers.service";
-import TeacherFormDialog from "@/features/teachers/components/TeacherFormDialog";
 import { useDeleteTeacher } from "@/features/teachers/hooks/useUpdateTeacher";
 import type { TeacherRecord } from "@/features/teachers/types";
 
@@ -17,7 +15,6 @@ export default function TeacherDetailView() {
   const router = useRouter();
   const { t, lang } = useLang();
   const ar = lang === "ar";
-  const [editing, setEditing] = useState(false);
   const del = useDeleteTeacher();
 
   const { data: teachers, isPending } = useQuery({ queryKey: ["teachers"], queryFn: () => fetchTeachers({ governorate: "", district: "", stage: "", subject: "", availability: "", verified: "", q: "" }) });
@@ -31,7 +28,7 @@ export default function TeacherDetailView() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{teacher.fullName}</h1>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>{ar ? "تعديل" : "Edit"}</Button>
+          <Button variant="outline" onClick={() => router.push(`/teachers/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
           <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id, { onSuccess: () => router.push("/teachers") }); }}>
             {ar ? "حذف" : "Delete"}
           </Button>
@@ -50,7 +47,6 @@ export default function TeacherDetailView() {
           <div><dt className="text-xs text-slate-400">{t.common.status}</dt><dd className="font-semibold">{teacher.verified ? (ar ? "موثق" : "Verified") : (ar ? "قيد المراجعة" : "Pending")}</dd></div>
         </dl>
       </GlassCard>
-      <TeacherFormDialog open={editing} onClose={() => setEditing(false)} teacher={teacher} />
     </div>
   );
 }

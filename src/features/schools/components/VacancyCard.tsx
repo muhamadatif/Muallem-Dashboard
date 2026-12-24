@@ -63,24 +63,23 @@ export default function VacancyCard({
   return (
     <div onClick={openCard} className="cursor-pointer">
     <GlassCard className="flex flex-col gap-5 p-5 transition duration-300 hover:border-white/20 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300/80 to-amber-600 text-white shadow-lg shadow-amber-500/20">
             <Building2 aria-hidden="true" className="h-5 w-5" />
           </div>
-          <div className="min-w-0">
-            <Link href={`/schools/${vacancy.id}`} className="relative z-10 min-w-0 truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
+          <div className="min-w-0 flex-1">
+            <Link href={`/schools/${vacancy.id}`} className="relative z-10 block w-full truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
             <p className="truncate text-sm text-slate-400">
               {isParent ? t.common.parentTutoring : schoolTypeLabel(school.type, lang)} · {placeLabel(school.city, school.district, lang)}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Badge tone={isOpen ? "teal" : "slate"}>{isOpen ? t.open : t.closed}</Badge>
           <ActionMenu
             label={t.common.actions}
             items={[
-              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}`) },
+              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
               { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(isOpen ? "Closed" : "Open") },
               { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }, tone: "danger" },
             ]}
@@ -88,6 +87,9 @@ export default function VacancyCard({
         </div>
       </div>
 
+      <div className="flex items-center justify-between gap-3">
+        <Badge tone={isOpen ? "teal" : "slate"}>{isOpen ? t.open : t.closed}</Badge>
+      </div>
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <p className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-400">{t.requests.lookingFor}</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -129,11 +131,6 @@ export default function VacancyCard({
         </span>
       </div>
 
-      <div className="flex justify-end">
-        <Button variant="outline" onClick={() => onToggleStatus(isOpen ? "Closed" : "Open")} disabled={togglingStatus}>
-          {togglingStatus ? t.common.saving : isOpen ? t.requests.closeVacancy : t.requests.reopenVacancy}
-        </Button>
-      </div>
 
       <div className="flex flex-col gap-4 border-t border-white/10 pt-5">
         <MatchList matches={vacancy.matches} onStatusChange={onStatusChange} />

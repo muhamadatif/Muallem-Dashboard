@@ -91,7 +91,7 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
                     <ActionMenu
                       label={t.common.actions}
                       items={[
-                        { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}`) },
+                        { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}/edit`) },
                         { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id); }, tone: "danger" },
                       ]}
                     />

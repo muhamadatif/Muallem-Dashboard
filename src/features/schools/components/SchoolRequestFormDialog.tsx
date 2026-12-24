@@ -20,7 +20,7 @@ import { decodeSubjects } from "@/lib/subjects";
 import { decodeStages } from "@/lib/stages";
 import type { VacancyRecord } from "../types";
 
-type Props = { open: boolean; onClose: () => void; vacancy?: VacancyRecord | null };
+type Props = { open: boolean; onClose: () => void; vacancy?: VacancyRecord | null; pageMode?: boolean };
 
 const EMPTY_FORM = {
   applicantType: "institution",
@@ -43,7 +43,7 @@ const EMPTY_FORM = {
 
 type Form = typeof EMPTY_FORM;
 
-export default function SchoolRequestFormDialog({ open, onClose, vacancy }: Props) {
+export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMode = false }: Props) {
   const { t, lang } = useLang();
   const c = t.create;
   const f = t.filters;
@@ -125,9 +125,8 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy }: Prop
 
   const err = (field: string) => errors[field];
 
-  return (
-    <Dialog open={open} onClose={handleClose} title={isEdit ? (lang === "ar" ? "تعديل طلب" : "Edit request") : c.requestTitle} description={isEdit ? "" : c.requestDesc} closeLabel={c.cancel}>
-      <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+  const formNode = (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
@@ -324,8 +323,8 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy }: Prop
           )}
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-white/10 px-6 py-4">
-          <Button type="button" variant="ghost" onClick={handleClose} disabled={create.isPending}>
+        <footer className="flex items-center justify-end gap-2 border-t border-white/10 pt-4">
+          <Button type="button" variant="ghost" onClick={handleClose} disabled={pending}>
             {c.cancel}
           </Button>
           <Button type="submit" disabled={pending}>
@@ -333,6 +332,21 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy }: Prop
           </Button>
         </footer>
       </form>
+  );
+  if (pageMode) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12">
+        <button type="button" onClick={handleClose} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-200 transition hover:text-white">
+          {lang === "ar" ? "→ رجوع" : "← Back"}
+        </button>
+        <h1 className="mb-6 text-2xl font-bold text-white">{isEdit ? (lang === "ar" ? "تعديل طلب" : "Edit request") : c.requestTitle}</h1>
+        {formNode}
+      </div>
+    );
+  }
+  return (
+    <Dialog open={open} onClose={handleClose} title={isEdit ? (lang === "ar" ? "تعديل طلب" : "Edit request") : c.requestTitle} description={isEdit ? "" : c.requestDesc} closeLabel={c.cancel}>
+      {formNode}
     </Dialog>
   );
 }
