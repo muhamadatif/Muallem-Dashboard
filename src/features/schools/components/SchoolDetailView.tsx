@@ -2,11 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import Button from "@/components/ui/Button";
 import GlassCard from "@/components/ui/GlassCard";
 import { useLang } from "@/lib/i18n";
 import { fetchVacancies } from "@/features/schools/services/vacancies.service";
 import { useDeleteSchoolRequest } from "@/features/schools/hooks/useUpdateSchoolRequest";
+import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPanel";
 import type { VacancyRecord } from "@/features/schools/types";
 
 export default function SchoolDetailView() {
@@ -15,6 +17,7 @@ export default function SchoolDetailView() {
   const router = useRouter();
   const { t, lang } = useLang();
   const ar = lang === "ar";
+  const [matchesOpen, setMatchesOpen] = useState(false);
   const del = useDeleteSchoolRequest();
 
   const { data: vacancies, isPending } = useQuery({ queryKey: ["vacancies"], queryFn: () => fetchVacancies({ governorate: "", district: "", stage: "", subject: "", schoolType: "", status: "", q: "", applicantType: "" }) });
@@ -28,6 +31,7 @@ export default function SchoolDetailView() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{vacancy.school.name}</h1>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setMatchesOpen(true)}>{ar ? "المطابقات" : "Matches"}</Button>
           <Button variant="outline" onClick={() => router.push(`/schools/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
           <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }}>
             {ar ? "حذف" : "Delete"}
@@ -46,6 +50,7 @@ export default function SchoolDetailView() {
           <div><dt className="text-xs text-slate-400">{t.common.salary}</dt><dd className="font-semibold">{vacancy.salaryMin ?? "—"} – {vacancy.salaryMax ?? "—"}</dd></div>
         </dl>
       </GlassCard>
+      <VacancyMatchesPanel open={matchesOpen} onClose={() => setMatchesOpen(false)} vacancyId={vacancy.id} vacancySubject={vacancy.subject} />
     </div>
   );
 }

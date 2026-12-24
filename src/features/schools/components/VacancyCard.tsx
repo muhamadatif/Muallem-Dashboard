@@ -25,6 +25,7 @@ type Props = {
   matching: boolean;
   matchFailed: boolean;
   onStatusChange: (matchId: string, status: MatchStatus) => void;
+  onOpenMatches: () => void;
 };
 
 const Detail = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
@@ -45,6 +46,7 @@ export default function VacancyCard({
   matching,
   matchFailed,
   onStatusChange,
+  onOpenMatches,
 }: Props) {
   const { t, lang } = useLang();
   const ar = lang === "ar";

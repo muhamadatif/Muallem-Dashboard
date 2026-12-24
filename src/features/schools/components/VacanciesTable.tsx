@@ -17,9 +17,10 @@ type Props = {
   vacancies: VacancyRecord[];
   onToggleStatus: (id: string, status: "Open" | "Closed") => void;
   togglingId?: string | null;
+  onOpenMatches: (id: string) => void;
 };
 
-export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }: Props) {
+export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, onOpenMatches }: Props) {
   const { t, lang } = useLang();
   const ar = lang === "ar";
   const router = useRouter();
@@ -88,6 +89,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }
                        <ActionMenu
                          label={t.common.actions}
                          items={[
+                           { label: ar ? "المطابقات" : "Matches", onClick: () => onOpenMatches(vacancy.id) },
                            { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
                            { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open") },
                            { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id); }, tone: "danger" },

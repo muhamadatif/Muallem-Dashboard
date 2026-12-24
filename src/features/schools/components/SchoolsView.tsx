@@ -19,6 +19,7 @@ import SchoolFilterBar from "./SchoolFilterBar";
 import SchoolRequestFormDialog from "./SchoolRequestFormDialog";
 import VacanciesTable from "./VacanciesTable";
 import VacancyCard from "./VacancyCard";
+import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPanel";
 import { useLang } from "@/lib/i18n";
 
 const PAGE_SIZE = 10;
@@ -33,6 +34,8 @@ export default function SchoolsView() {
   const updateStatus = useUpdateMatchStatus();
   const [view, setView] = useState<"table" | "cards">("table");
   const [page, setPage] = useState(1);
+  const [matchesId, setMatchesId] = useState<string | null>(null);
+  const matchesVacancy = (vacancies.data ?? []).find((v) => v.id === matchesId);
   const [creating, setCreating] = useState(false);
 
   const records = vacancies.data ?? [];
@@ -84,6 +87,7 @@ export default function SchoolsView() {
             vacancies={paged}
             onToggleStatus={(id, status) => toggleStatus.mutate({ id, status })}
             togglingId={toggleStatus.isPending ? (toggleStatus.variables?.id ?? null) : null}
+            onOpenMatches={setMatchesId}
           />
           <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         </>
@@ -100,6 +104,7 @@ export default function SchoolsView() {
                   matching={createMatch.isPending && createMatch.variables?.vacancyId === vacancy.id}
                   matchFailed={createMatch.isError && createMatch.variables?.vacancyId === vacancy.id}
                   onStatusChange={(matchId, status: MatchStatus) => updateStatus.mutate({ id: matchId, status })}
+                  onOpenMatches={() => setMatchesId(vacancy.id)}
                 />
               </motion.div>
             ))}
@@ -107,6 +112,12 @@ export default function SchoolsView() {
           <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         </>
       )}
+      <VacancyMatchesPanel
+        open={!!matchesId}
+        onClose={() => setMatchesId(null)}
+        vacancyId={matchesId}
+        vacancySubject={matchesVacancy?.subject ?? ""}
+      />
     </div>
   );
 }

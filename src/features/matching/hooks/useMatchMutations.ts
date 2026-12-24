@@ -21,6 +21,7 @@ export const useUpdateMatchStatus = () => {
     mutationFn: updateMatchStatus,
     onSuccess: () => {
       MATCH_DEPENDENT_KEYS.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+      queryClient.invalidateQueries({ queryKey: ["matches"] });
     },
   });
 };

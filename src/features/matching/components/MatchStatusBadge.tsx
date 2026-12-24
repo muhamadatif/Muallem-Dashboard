@@ -5,15 +5,21 @@ import { useLang } from "@/lib/i18n";
 import type { MatchStatus } from "../types";
 
 const tones: Record<MatchStatus, Tone> = {
+  Applied: "sky",
   Proposed: "sky",
   Introduced: "amber",
+  TeacherAccepted: "amber",
+  Paid: "emerald",
   Hired: "emerald",
   Declined: "rose",
 };
 
 export const matchStatusKey = {
+  Applied: "applied",
   Proposed: "proposed",
   Introduced: "introduced",
+  TeacherAccepted: "teacherAccepted",
+  Paid: "paid",
   Hired: "hired",
   Declined: "declined",
 } as const;
