@@ -1,0 +1,279 @@
+"use client";
+
+import { useCallback, useState, type FormEvent } from "react";
+import { isAxiosError } from "axios";
+import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import FormField, { inputClass } from "@/components/ui/FormField";
+import MultiSelect from "@/components/ui/MultiSelect";
+import SelectField from "@/components/ui/SelectField";
+import { useLang } from "@/lib/i18n";
+import { cityOptions, governorateOptions, schoolTypeOptions, stageOptions } from "@/lib/options";
+import { issuesToFieldErrors } from "@/lib/form-errors";
+import { subjectOptions } from "@/lib/subjects";
+import { useCreateSchoolRequest } from "../hooks/useCreateSchoolRequest";
+import { schoolRequestSchema } from "../schemas/school-create.schema";
+
+type Props = { open: boolean; onClose: () => void };
+
+const EMPTY_FORM = {
+  applicantType: "institution",
+  schoolName: "",
+  schoolType: "",
+  governorate: "",
+  city: "",
+  contactPerson: "",
+  phone: "",
+  email: "",
+  subjects: [] as string[],
+  level: "",
+  educationStage: "",
+  location: "",
+  salaryMin: "",
+  salaryMax: "",
+  requirements: "",
+};
+
+type Form = typeof EMPTY_FORM;
+
+export default function SchoolRequestFormDialog({ open, onClose }: Props) {
+  const { t, lang } = useLang();
+  const c = t.create;
+  const f = t.filters;
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState("");
+  const create = useCreateSchoolRequest();
+
+  const update = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
+
+  const reset = useCallback(() => {
+    setForm(EMPTY_FORM);
+    setErrors({});
+    setServerError("");
+    create.reset();
+  }, [create]);
+
+  const handleClose = () => {
+    if (create.isPending) return;
+    reset();
+    onClose();
+  };
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const parsed = schoolRequestSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(issuesToFieldErrors(parsed.error.issues, { required: c.required, invalid: c.invalid }));
+      return;
+    }
+    setErrors({});
+    setServerError("");
+    create.mutate(parsed.data, {
+      onSuccess: () => {
+        reset();
+        onClose();
+      },
+      onError: (err) => {
+        setServerError(isAxiosError(err) && err.response?.status === 409 ? c.duplicatePhone : c.failed);
+      },
+    });
+  };
+
+  const err = (field: string) => errors[field];
+
+  return (
+    <Dialog open={open} onClose={handleClose} title={c.requestTitle} description={c.requestDesc} closeLabel={c.cancel}>
+      <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <SelectField
+                label={c.applicantType}
+                value={form.applicantType}
+                placeholder={c.pick}
+                options={[
+                  { value: "institution", label: f.institutionType },
+                  { value: "individual", label: f.individualType },
+                ]}
+                onChange={(applicantType) => update({ applicantType })}
+              />
+            </div>
+            <FormField label={c.schoolName} htmlFor="request-schoolName" error={err("schoolName")}>
+              <input
+                id="request-schoolName"
+                value={form.schoolName}
+                onChange={(e) => update({ schoolName: e.target.value })}
+                aria-invalid={!!err("schoolName")}
+                className={inputClass}
+              />
+            </FormField>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <SelectField
+                label={c.schoolType}
+                value={form.schoolType}
+                placeholder={c.pick}
+                options={schoolTypeOptions(lang)}
+                onChange={(schoolType) => update({ schoolType })}
+              />
+            </div>
+            <FormField label={c.contactPerson} htmlFor="request-contactPerson" error={err("contactPerson")}>
+              <input
+                id="request-contactPerson"
+                value={form.contactPerson}
+                onChange={(e) => update({ contactPerson: e.target.value })}
+                className={inputClass}
+              />
+            </FormField>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <SelectField
+                label={c.governorate}
+                value={form.governorate}
+                placeholder={c.pick}
+                options={governorateOptions(lang)}
+                onChange={(governorate) => update({ governorate, city: "" })}
+              />
+              {err("governorate") && <p className="text-xs text-rose-300">{err("governorate")}</p>}
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <SelectField
+                label={c.city}
+                value={form.city}
+                placeholder={c.pick}
+                options={cityOptions(form.governorate, lang)}
+                disabled={!form.governorate}
+                onChange={(city) => update({ city })}
+              />
+              {err("city") && <p className="text-xs text-rose-300">{err("city")}</p>}
+            </div>
+          </div>
+
+          <FormField label={c.address} htmlFor="request-location" error={err("location")}>
+            <input
+              id="request-location"
+              value={form.location}
+              onChange={(e) => update({ location: e.target.value })}
+              aria-invalid={!!err("location")}
+              className={inputClass}
+            />
+          </FormField>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={c.phone} htmlFor="request-phone" error={err("phone")}>
+              <input
+                id="request-phone"
+                dir="ltr"
+                inputMode="tel"
+                value={form.phone}
+                onChange={(e) => update({ phone: e.target.value })}
+                placeholder="+20 1XX XXX XXXX"
+                aria-invalid={!!err("phone")}
+                className={inputClass}
+              />
+            </FormField>
+            <FormField label={c.email} htmlFor="request-email" error={err("email")}>
+              <input
+                id="request-email"
+                dir="ltr"
+                type="email"
+                value={form.email}
+                onChange={(e) => update({ email: e.target.value })}
+                aria-invalid={!!err("email")}
+                className={inputClass}
+              />
+            </FormField>
+          </div>
+
+          <FormField label={c.subjects} htmlFor="request-subjects" error={err("subjects")}>
+            <MultiSelect
+              id="request-subjects"
+              value={form.subjects}
+              onChange={(subjects) => update({ subjects })}
+              options={subjectOptions(lang)}
+              placeholder={c.subjectsPlaceholder}
+              searchPlaceholder={c.searchSubjects}
+              clearLabel={c.clear}
+              noResultsLabel={c.noSubjects}
+              invalid={!!err("subjects")}
+            />
+          </FormField>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <SelectField
+                label={t.common.stage}
+                value={form.educationStage}
+                placeholder={c.pick}
+                options={stageOptions(lang)}
+                onChange={(educationStage) => update({ educationStage })}
+              />
+              {err("educationStage") && <p className="text-xs text-rose-300">{err("educationStage")}</p>}
+            </div>
+            <FormField label={c.level} htmlFor="request-level" error={err("level")}>
+              <input
+                id="request-level"
+                value={form.level}
+                onChange={(e) => update({ level: e.target.value })}
+                className={inputClass}
+              />
+            </FormField>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={c.salaryMin} htmlFor="request-salaryMin" error={err("salaryMin")}>
+              <input
+                id="request-salaryMin"
+                type="number"
+                min={0}
+                value={form.salaryMin}
+                onChange={(e) => update({ salaryMin: e.target.value })}
+                className={inputClass}
+              />
+            </FormField>
+            <FormField label={c.salaryMax} htmlFor="request-salaryMax" error={err("salaryMax")}>
+              <input
+                id="request-salaryMax"
+                type="number"
+                min={0}
+                value={form.salaryMax}
+                onChange={(e) => update({ salaryMax: e.target.value })}
+                className={inputClass}
+              />
+            </FormField>
+          </div>
+
+          <FormField label={c.requirements} htmlFor="request-requirements" error={err("requirements")}>
+            <textarea
+              id="request-requirements"
+              rows={3}
+              value={form.requirements}
+              onChange={(e) => update({ requirements: e.target.value })}
+              className={`${inputClass} h-auto py-3`}
+            />
+          </FormField>
+
+          {serverError && (
+            <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              {serverError}
+            </p>
+          )}
+        </div>
+
+        <footer className="flex items-center justify-end gap-2 border-t border-white/10 px-6 py-4">
+          <Button type="button" variant="ghost" onClick={handleClose} disabled={create.isPending}>
+            {c.cancel}
+          </Button>
+          <Button type="submit" disabled={create.isPending}>
+            {create.isPending ? t.common.saving : c.save}
+          </Button>
+        </footer>
+      </form>
+    </Dialog>
+  );
+}

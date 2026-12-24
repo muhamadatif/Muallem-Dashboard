@@ -1,0 +1,144 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { locationAliases, optionAliases, optionEnglish, SCHOOL_TYPES, STAGES } from "@/lib/options";
+import { encodeSubjects, subjectContains, subjectKeysForSearch } from "@/lib/subjects";
+import { MIN_MATCH_SCORE, scoreMatch } from "@/features/matching/utils/score";
+import type { MatchStatus } from "@/features/matching/types";
+import type { VacancyFilters, VacancyRecord } from "../types";
+import type { SchoolRequestPayload } from "../schemas/school-create.schema";
+
+const SUGGESTIONS_LIMIT = 5;
+
+export const listVacancies = async (filters: VacancyFilters): Promise<VacancyRecord[]> => {
+  const qSubjectKeys = filters.q ? subjectKeysForSearch(filters.q) : [];
+  const schoolWhere: Prisma.SchoolWhereInput = {
+    ...(filters.governorate ? { city: { in: locationAliases(filters.governorate) } } : {}),
+    ...(filters.district ? { district: { in: locationAliases(filters.district) } } : {}),
+    ...(filters.schoolType ? { type: { in: optionAliases(SCHOOL_TYPES, filters.schoolType) } } : {}),
+    ...(filters.applicantType ? { applicantType: filters.applicantType } : {}),
+  };
+
+  const where: Prisma.VacancyWhereInput = {
+    school: schoolWhere,
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.stage ? { educationStage: { in: optionAliases(STAGES, filters.stage) } } : {}),
+    ...(filters.subject ? { subject: { contains: subjectContains(filters.subject) } } : {}),
+    ...(filters.q
+      ? {
+          OR: [
+            { subject: { contains: filters.q, mode: "insensitive" as const } },
+            { school: { name: { contains: filters.q, mode: "insensitive" as const } } },
+            ...qSubjectKeys.map((key) => ({ subject: { contains: subjectContains(key) } })),
+          ],
+        }
+      : {}),
+  };
+
+  const [vacancies, teachers] = await Promise.all([
+    prisma.vacancy.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      include: { school: true, matches: { include: { teacher: true } } },
+    }),
+    prisma.teacher.findMany({
+      select: {
+        id: true,
+        fullName: true,
+        subjects: true,
+        educationStage: true,
+        city: true,
+        district: true,
+        salaryMin: true,
+        salaryMax: true,
+      },
+    }),
+  ]);
+
+  return vacancies.map((vacancy) => {
+    const matchedTeacherIds = new Set(vacancy.matches.map((m) => m.teacherId));
+
+    const suggestions = teachers
+      .filter((teacher) => !matchedTeacherIds.has(teacher.id))
+      .map((teacher) => ({
+        id: teacher.id,
+        score: scoreMatch(teacher, vacancy),
+        label: teacher.fullName,
+        sublabel: teacher.subjects,
+      }))
+      .filter((candidate) => candidate.score >= MIN_MATCH_SCORE)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, SUGGESTIONS_LIMIT);
+
+    return {
+      id: vacancy.id,
+      subject: vacancy.subject,
+      level: vacancy.level,
+      educationStage: vacancy.educationStage,
+      location: vacancy.location,
+      salaryMin: vacancy.salaryMin,
+      salaryMax: vacancy.salaryMax,
+      requirements: vacancy.requirements,
+      status: vacancy.status,
+      createdAt: vacancy.createdAt.toISOString(),
+      school: {
+        id: vacancy.school.id,
+        name: vacancy.school.name,
+        type: vacancy.school.type,
+        applicantType: (vacancy.school as any).applicantType,
+        city: vacancy.school.city,
+        district: vacancy.school.district,
+        contactPerson: vacancy.school.contactPerson,
+        phone: vacancy.school.phone,
+        email: vacancy.school.email,
+      },
+      matches: vacancy.matches.map((m) => ({
+        id: m.id,
+        status: m.status as MatchStatus,
+        score: m.score,
+        label: m.teacher.fullName,
+        sublabel: m.teacher.subjects,
+      })),
+      suggestions,
+    };
+  });
+};
+
+export const setVacancyStatus = (id: string, status: string) =>
+  prisma.vacancy.update({ where: { id }, data: { status } });
+
+export const createSchoolRequest = async (input: SchoolRequestPayload) => {
+  const vacancy = {
+    subject: encodeSubjects(input.subjects),
+    level: input.level || null,
+    educationStage: optionEnglish(STAGES, input.educationStage),
+    location: input.location,
+    salaryMin: input.salaryMin,
+    salaryMax: input.salaryMax,
+    requirements: input.requirements || null,
+    status: "Open",
+  };
+
+  const existing = await prisma.school.findFirst({
+    where: { name: input.schoolName, phone: input.phone },
+    select: { id: true },
+  });
+
+  if (existing) {
+    return prisma.vacancy.create({ data: { ...vacancy, schoolId: existing.id } });
+  }
+
+  return prisma.school.create({
+    data: {
+      name: input.schoolName,
+      type: input.schoolType ? optionEnglish(SCHOOL_TYPES, input.schoolType) : "Other",
+      applicantType: input.applicantType,
+      city: input.governorate,
+      district: input.city,
+      contactPerson: input.contactPerson || null,
+      phone: input.phone,
+      email: input.email || null,
+      verified: false,
+      vacancies: { create: vacancy },
+    },
+  });
+};

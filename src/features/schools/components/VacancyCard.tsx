@@ -1,0 +1,125 @@
+"use client";
+
+import { Building2, GraduationCap, Mail, MapPin, Phone, Wallet, BookOpen, UserRound } from "lucide-react";
+import GlassCard from "@/components/ui/GlassCard";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import CandidateSelect from "@/features/matching/components/CandidateSelect";
+import MatchList from "@/features/matching/components/MatchList";
+import type { MatchStatus } from "@/features/matching/types";
+import { useLang } from "@/lib/i18n";
+import { formatDate, formatSalary, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
+import { formatSubjects } from "@/lib/subjects";
+import type { VacancyRecord } from "../types";
+
+type Props = {
+  vacancy: VacancyRecord;
+  onToggleStatus: (status: "Open" | "Closed") => void;
+  togglingStatus: boolean;
+  onMatch: (teacherId: string) => void;
+  matching: boolean;
+  matchFailed: boolean;
+  onStatusChange: (matchId: string, status: MatchStatus) => void;
+};
+
+const Detail = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
+  <div className="flex min-w-0 items-start gap-2.5">
+    <span className="mt-0.5 text-slate-400">{icon}</span>
+    <div className="min-w-0">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="truncate text-sm text-slate-200">{value}</dd>
+    </div>
+  </div>
+);
+
+export default function VacancyCard({
+  vacancy,
+  onToggleStatus,
+  togglingStatus,
+  onMatch,
+  matching,
+  matchFailed,
+  onStatusChange,
+}: Props) {
+  const { t, lang } = useLang();
+  const isOpen = vacancy.status === "Open";
+  const { school } = vacancy;
+  const isParent = school.applicantType === "individual";
+
+  return (
+    <GlassCard className="flex flex-col gap-5 p-5 transition duration-300 hover:border-white/20 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300/80 to-amber-600 text-white shadow-lg shadow-amber-500/20">
+            <Building2 aria-hidden="true" className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold text-white">{school.name}</h3>
+            <p className="truncate text-sm text-slate-400">
+              {isParent ? t.common.parentTutoring : schoolTypeLabel(school.type, lang)} · {placeLabel(school.city, school.district, lang)}
+            </p>
+          </div>
+        </div>
+        <Badge tone={isOpen ? "teal" : "slate"}>{isOpen ? t.open : t.closed}</Badge>
+      </div>
+
+      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-400">{t.requests.lookingFor}</p>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <Detail
+            icon={<BookOpen className="h-4 w-4" />}
+            label={t.common.subject}
+            value={vacancy.level ? `${formatSubjects(vacancy.subject, lang)} · ${vacancy.level}` : formatSubjects(vacancy.subject, lang)}
+          />
+          <Detail icon={<GraduationCap className="h-4 w-4" />} label={t.common.stage} value={stageLabel(vacancy.educationStage, lang)} />
+          <Detail icon={<MapPin className="h-4 w-4" />} label={t.requests.jobLocation} value={vacancy.location} />
+          <Detail icon={<Wallet className="h-4 w-4" />} label={t.common.salary} value={formatSalary(vacancy.salaryMin, vacancy.salaryMax, lang)} />
+        </dl>
+        {vacancy.requirements && (
+          <p className="mt-4 border-t border-white/10 pt-3 text-sm text-slate-300">{vacancy.requirements}</p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <span className="inline-flex items-center gap-2 text-slate-300">
+          <UserRound aria-hidden="true" className="h-4 w-4 text-slate-400" />{" "}
+          {school.contactPerson ?? t.common.noContact}
+        </span>
+        <a
+          href={`tel:${school.phone}`}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-teal-200 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
+        >
+          <Phone aria-hidden="true" className="h-4 w-4" /> {school.phone}
+        </a>
+        {school.email && (
+          <a
+            href={`mailto:${school.email}`}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-teal-200 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
+          >
+            <Mail aria-hidden="true" className="h-4 w-4" /> {school.email}
+          </a>
+        )}
+        <span className="text-xs text-slate-500">
+          {t.common.posted} {formatDate(vacancy.createdAt, lang)}
+        </span>
+      </div>
+
+      <div className="flex justify-end">
+        <Button variant="outline" onClick={() => onToggleStatus(isOpen ? "Closed" : "Open")} disabled={togglingStatus}>
+          {togglingStatus ? t.common.saving : isOpen ? t.requests.closeVacancy : t.requests.reopenVacancy}
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-white/10 pt-5">
+        <MatchList matches={vacancy.matches} onStatusChange={onStatusChange} />
+        <CandidateSelect
+          title={t.requests.matchTitle}
+          candidates={vacancy.suggestions}
+          onSelect={onMatch}
+          disabled={matching || !isOpen}
+          error={matchFailed}
+        />
+      </div>
+    </GlassCard>
+  );
+}
