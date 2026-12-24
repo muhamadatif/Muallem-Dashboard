@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import CandidateSelect from "@/features/matching/components/CandidateSelect";
 import MatchList from "@/features/matching/components/MatchList";
 import type { MatchStatus } from "@/features/matching/types";
+import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { formatDate, formatSalary, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
@@ -54,7 +55,7 @@ export default function VacancyCard({
             <Building2 aria-hidden="true" className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-white">{school.name}</h3>
+            <Link href={`/schools/${vacancy.id}`} className="truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
             <p className="truncate text-sm text-slate-400">
               {isParent ? t.common.parentTutoring : schoolTypeLabel(school.type, lang)} · {placeLabel(school.city, school.district, lang)}
             </p>

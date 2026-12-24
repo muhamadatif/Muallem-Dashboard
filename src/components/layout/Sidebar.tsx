@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { Suspense } from "react";
 import { useLang } from "@/lib/i18n";
 import { NAV_ITEMS } from "./navigation";
 import NavLink from "./NavLink";
@@ -22,7 +23,9 @@ export default function Sidebar() {
 
       <nav aria-label={t.mainNav} className="flex flex-col gap-1.5">
         {NAV_ITEMS.map((item) => (
-          <NavLink key={item.href} item={item} variant="sidebar" />
+          <Suspense key={item.href} fallback={null}>
+            <NavLink item={item} variant="sidebar" />
+          </Suspense>
         ))}
       </nav>
 

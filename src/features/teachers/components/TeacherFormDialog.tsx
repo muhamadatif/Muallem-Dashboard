@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -8,13 +8,15 @@ import FormField, { inputClass } from "@/components/ui/FormField";
 import MultiSelect from "@/components/ui/MultiSelect";
 import SelectField from "@/components/ui/SelectField";
 import { useLang } from "@/lib/i18n";
-import { availabilityOptions, cityOptions, governorateOptions, stageOptions } from "@/lib/options";
+import { AVAILABILITY, availabilityOptions, cityOptions, governorateOptions, stageKeyOf, stageOptions, STAGES } from "@/lib/options";
 import { issuesToFieldErrors } from "@/lib/form-errors";
-import { subjectOptions } from "@/lib/subjects";
+import { decodeSubjects, subjectOptions } from "@/lib/subjects";
 import { useCreateTeacher } from "../hooks/useCreateTeacher";
+import { useUpdateTeacher } from "../hooks/useUpdateTeacher";
 import { teacherCreateSchema } from "../schemas/teacher-create.schema";
+import type { TeacherRecord } from "../types";
 
-type Props = { open: boolean; onClose: () => void };
+type Props = { open: boolean; onClose: () => void; teacher?: TeacherRecord | null };
 
 const EMPTY_FORM = {
   fullName: "",
@@ -32,30 +34,53 @@ const EMPTY_FORM = {
 
 type Form = typeof EMPTY_FORM;
 
-export default function TeacherFormDialog({ open, onClose }: Props) {
+const keyOf = (list: { key: string; ar: string; en: string; aliases?: string[] }[], value: string) =>
+  list.find((o) => o.ar === value || o.en === value || o.key === value)?.key ?? "";
+
+const teacherToForm = (t: TeacherRecord): Form => ({
+  fullName: t.fullName,
+  phone: t.phone,
+  email: t.email ?? "",
+  subjects: decodeSubjects(t.subjects),
+  educationStage: keyOf(STAGES, t.educationStage),
+  governorate: t.city,
+  city: t.district ?? "",
+  yearsExperience: t.yearsExperience ? String(t.yearsExperience) : "",
+  salaryMin: t.salaryMin ? String(t.salaryMin) : "",
+  salaryMax: t.salaryMax ? String(t.salaryMax) : "",
+  availability: keyOf(AVAILABILITY, t.availability) || "immediate",
+});
+
+export default function TeacherFormDialog({ open, onClose, teacher }: Props) {
   const { t, lang } = useLang();
   const c = t.create;
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const create = useCreateTeacher();
+  const update = useUpdateTeacher();
+  const pending = create.isPending || update.isPending;
+  const isEdit = !!teacher;
 
-  const update = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
+  useEffect(() => {
+    if (open) {
+      setForm(teacher ? teacherToForm(teacher) : EMPTY_FORM);
+      setErrors({});
+      setServerError("");
+    }
+  }, [open, teacher]);
 
-  const reset = useCallback(() => {
+  const updateForm = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
+
+  const handleClose = () => {
+    if (pending) return;
     setForm(EMPTY_FORM);
     setErrors({});
     setServerError("");
-    create.reset();
-  }, [create]);
-
-  const handleClose = () => {
-    if (create.isPending) return;
-    reset();
     onClose();
   };
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const parsed = teacherCreateSchema.safeParse(form);
     if (!parsed.success) {
@@ -64,167 +89,81 @@ export default function TeacherFormDialog({ open, onClose }: Props) {
     }
     setErrors({});
     setServerError("");
-    create.mutate(parsed.data, {
-      onSuccess: () => {
-        reset();
-        onClose();
-      },
-      onError: (err) => {
-        const duplicate = isAxiosError(err) && err.response?.status === 409;
-        setServerError(duplicate ? c.duplicatePhone : c.failed);
-      },
-    });
+    try {
+      if (isEdit && teacher) await update.mutateAsync({ id: teacher.id, payload: parsed.data });
+      else await create.mutateAsync(parsed.data);
+      setForm(EMPTY_FORM);
+      onClose();
+    } catch (err) {
+      const duplicate = (err as any)?.response?.status === 409;
+      setServerError(duplicate ? c.duplicatePhone : c.failed);
+    }
   };
 
   const err = (field: string) => errors[field];
   const stageOpts = stageOptions(lang);
 
   return (
-    <Dialog open={open} onClose={handleClose} title={c.teacherTitle} description={c.teacherDesc} closeLabel={c.cancel}>
+    <Dialog open={open} onClose={handleClose} title={isEdit ? (lang === "ar" ? "تعديل مدرس" : "Edit teacher") : c.teacherTitle} description={isEdit ? "" : c.teacherDesc} closeLabel={c.cancel}>
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label={c.fullName} htmlFor="teacher-fullName" error={err("fullName")}>
-              <input
-                id="teacher-fullName"
-                value={form.fullName}
-                onChange={(e) => update({ fullName: e.target.value })}
-                aria-invalid={!!err("fullName")}
-                className={inputClass}
-              />
+              <input id="teacher-fullName" value={form.fullName} onChange={(e) => updateForm({ fullName: e.target.value })} aria-invalid={!!err("fullName")} className={inputClass} />
             </FormField>
             <FormField label={c.phone} htmlFor="teacher-phone" error={err("phone")}>
-              <input
-                id="teacher-phone"
-                dir="ltr"
-                inputMode="tel"
-                value={form.phone}
-                onChange={(e) => update({ phone: e.target.value })}
-                placeholder="+20 1XX XXX XXXX"
-                aria-invalid={!!err("phone")}
-                className={inputClass}
-              />
+              <input id="teacher-phone" dir="ltr" inputMode="tel" value={form.phone} onChange={(e) => updateForm({ phone: e.target.value })} placeholder="+20 1XX XXX XXXX" aria-invalid={!!err("phone")} className={inputClass} />
             </FormField>
             <FormField label={c.email} htmlFor="teacher-email" error={err("email")}>
-              <input
-                id="teacher-email"
-                dir="ltr"
-                type="email"
-                value={form.email}
-                onChange={(e) => update({ email: e.target.value })}
-                aria-invalid={!!err("email")}
-                className={inputClass}
-              />
+              <input id="teacher-email" dir="ltr" type="email" value={form.email} onChange={(e) => updateForm({ email: e.target.value })} aria-invalid={!!err("email")} className={inputClass} />
             </FormField>
             <FormField label={c.experience} htmlFor="teacher-experience" error={err("yearsExperience")}>
-              <input
-                id="teacher-experience"
-                type="number"
-                min={0}
-                value={form.yearsExperience}
-                onChange={(e) => update({ yearsExperience: e.target.value })}
-                className={inputClass}
-              />
+              <input id="teacher-experience" type="number" min={0} value={form.yearsExperience} onChange={(e) => updateForm({ yearsExperience: e.target.value })} className={inputClass} />
             </FormField>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <SelectField
-                label={c.governorate}
-                value={form.governorate}
-                placeholder={c.pick}
-                options={governorateOptions(lang)}
-                onChange={(governorate) => update({ governorate, city: "" })}
-              />
+              <SelectField label={c.governorate} value={form.governorate} placeholder={c.pick} options={governorateOptions(lang)} onChange={(governorate) => updateForm({ governorate, city: "" })} />
               {err("governorate") && <p className="text-xs text-rose-300">{err("governorate")}</p>}
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <SelectField
-                label={c.city}
-                value={form.city}
-                placeholder={c.pick}
-                options={cityOptions(form.governorate, lang)}
-                disabled={!form.governorate}
-                onChange={(city) => update({ city })}
-              />
+              <SelectField label={c.city} value={form.city} placeholder={c.pick} options={cityOptions(form.governorate, lang)} disabled={!form.governorate} onChange={(city) => updateForm({ city })} />
               {err("city") && <p className="text-xs text-rose-300">{err("city")}</p>}
             </div>
           </div>
 
           <FormField label={c.subjects} htmlFor="teacher-subjects" error={err("subjects")}>
-            <MultiSelect
-              id="teacher-subjects"
-              value={form.subjects}
-              onChange={(subjects) => update({ subjects })}
-              options={subjectOptions(lang)}
-              placeholder={c.subjectsPlaceholder}
-              searchPlaceholder={c.searchSubjects}
-              clearLabel={c.clear}
-              noResultsLabel={c.noSubjects}
-              invalid={!!err("subjects")}
-            />
+            <MultiSelect id="teacher-subjects" value={form.subjects} onChange={(subjects) => updateForm({ subjects })} options={subjectOptions(lang)} placeholder={c.subjectsPlaceholder} searchPlaceholder={c.searchSubjects} clearLabel={c.clear} noResultsLabel={c.noSubjects} invalid={!!err("subjects")} />
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <SelectField
-                label={t.common.stage}
-                value={form.educationStage}
-                placeholder={c.pick}
-                options={stageOpts}
-                onChange={(educationStage) => update({ educationStage })}
-              />
+              <SelectField label={t.common.stage} value={form.educationStage} placeholder={c.pick} options={stageOpts} onChange={(educationStage) => updateForm({ educationStage })} />
               {err("educationStage") && <p className="text-xs text-rose-300">{err("educationStage")}</p>}
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <SelectField
-                label={t.common.available}
-                value={form.availability}
-                placeholder={c.pick}
-                options={availabilityOptions(lang)}
-                onChange={(availability) => update({ availability })}
-              />
+              <SelectField label={t.common.available} value={form.availability} placeholder={c.pick} options={availabilityOptions(lang)} onChange={(availability) => updateForm({ availability })} />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label={c.salaryMin} htmlFor="teacher-salaryMin" error={err("salaryMin")}>
-              <input
-                id="teacher-salaryMin"
-                type="number"
-                min={0}
-                value={form.salaryMin}
-                onChange={(e) => update({ salaryMin: e.target.value })}
-                className={inputClass}
-              />
+              <input id="teacher-salaryMin" type="number" min={0} value={form.salaryMin} onChange={(e) => updateForm({ salaryMin: e.target.value })} className={inputClass} />
             </FormField>
             <FormField label={c.salaryMax} htmlFor="teacher-salaryMax" error={err("salaryMax")}>
-              <input
-                id="teacher-salaryMax"
-                type="number"
-                min={0}
-                value={form.salaryMax}
-                onChange={(e) => update({ salaryMax: e.target.value })}
-                className={inputClass}
-              />
+              <input id="teacher-salaryMax" type="number" min={0} value={form.salaryMax} onChange={(e) => updateForm({ salaryMax: e.target.value })} className={inputClass} />
             </FormField>
           </div>
 
           {serverError && (
-            <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-              {serverError}
-            </p>
+            <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{serverError}</p>
           )}
         </div>
 
         <footer className="flex items-center justify-end gap-2 border-t border-white/10 px-6 py-4">
-          <Button type="button" variant="ghost" onClick={handleClose} disabled={create.isPending}>
-            {c.cancel}
-          </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? t.common.saving : c.save}
-          </Button>
+          <Button type="button" variant="ghost" onClick={handleClose} disabled={pending}>{c.cancel}</Button>
+          <Button type="submit" disabled={pending}>{pending ? t.common.saving : c.save}</Button>
         </footer>
       </form>
     </Dialog>

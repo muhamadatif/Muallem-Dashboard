@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { Languages } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { NAV_ITEMS } from "./navigation";
@@ -14,7 +15,9 @@ export default function MobileNav() {
         className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto"
       >
         {NAV_ITEMS.map((item) => (
-          <NavLink key={item.href} item={item} variant="mobile" />
+          <Suspense key={item.href} fallback={null}>
+            <NavLink item={item} variant="mobile" />
+          </Suspense>
         ))}
       </nav>
       <button

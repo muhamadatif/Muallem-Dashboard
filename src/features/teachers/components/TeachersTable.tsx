@@ -3,6 +3,7 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import Button from "@/components/ui/Button";
+import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { availabilityLabel, formatDate, localName, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
@@ -39,7 +40,7 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
             {teachers.map((teacher) => (
               <tr key={teacher.id} className="transition hover:bg-white/5">
                 <td className="px-6 py-4">
-                  <p className="font-semibold text-white">{teacher.fullName}</p>
+                  <Link href={`/teachers/${teacher.id}`} className="font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
                   <p className="text-xs text-slate-400">
                     {t.common.submitted} {formatDate(teacher.createdAt, lang)}
                   </p>

@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import CandidateSelect from "@/features/matching/components/CandidateSelect";
 import MatchList from "@/features/matching/components/MatchList";
 import type { MatchStatus } from "@/features/matching/types";
+import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { availabilityLabel, formatDate, formatSalary, initials, placeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
@@ -51,7 +52,7 @@ export default function TeacherCard({
             {initials(teacher.fullName)}
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-white">{teacher.fullName}</h3>
+            <Link href={`/teachers/${teacher.id}`} className="truncate text-base font-semibold text-white hover:text-teal-200">{teacher.fullName}</Link>
             <p className="truncate text-sm text-slate-400">{formatSubjects(teacher.subjects, lang)}</p>
           </div>
         </div>

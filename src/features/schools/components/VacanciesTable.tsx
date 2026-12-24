@@ -3,6 +3,7 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import Button from "@/components/ui/Button";
+import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { formatDate, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
@@ -41,7 +42,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId }
               return (
                 <tr key={vacancy.id} className="transition hover:bg-white/5">
                   <td className="px-6 py-4">
-                    <p className="font-semibold text-white">{vacancy.school.name}</p>
+                    <Link href={`/schools/${vacancy.id}`} className="font-semibold text-white hover:text-teal-200">{vacancy.school.name}</Link>
                     <p className="text-xs text-slate-400">
                       {isParent ? t.common.parentTutoring : schoolTypeLabel(vacancy.school.type, lang)} · {formatDate(vacancy.createdAt, lang)}
                     </p>

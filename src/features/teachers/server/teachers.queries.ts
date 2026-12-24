@@ -83,6 +83,32 @@ export const listTeachers = async (filters: TeacherFilters): Promise<TeacherReco
 export const setTeacherVerified = (id: string, verified: boolean) =>
   prisma.teacher.update({ where: { id }, data: { verified } });
 
+export const getTeacher = (id: string) =>
+  prisma.teacher.findUnique({
+    where: { id },
+    include: { matches: { include: { vacancy: { include: { school: true } } } } },
+  });
+
+export const updateTeacher = (id: string, input: TeacherCreatePayload) =>
+  prisma.teacher.update({
+    where: { id },
+    data: {
+      fullName: input.fullName,
+      phone: input.phone,
+      email: input.email || null,
+      subjects: encodeSubjects(input.subjects),
+      educationStage: optionEnglish(STAGES, input.educationStage),
+      city: input.governorate,
+      district: input.city,
+      yearsExperience: input.yearsExperience ?? 0,
+      salaryMin: input.salaryMin,
+      salaryMax: input.salaryMax,
+      availability: optionEnglish(AVAILABILITY, input.availability),
+    },
+  });
+
+export const deleteTeacher = (id: string) => prisma.teacher.delete({ where: { id } });
+
 export const findTeacherByPhone = (phone: string) =>
   prisma.teacher.findFirst({ where: { phone }, select: { id: true } });
 

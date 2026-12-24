@@ -118,6 +118,48 @@ export const listVacancies = async (filters: VacancyFilters): Promise<VacancyRec
 export const setVacancyStatus = (id: string, status: string) =>
   prisma.vacancy.update({ where: { id }, data: { status } });
 
+export const getVacancy = (id: string) =>
+  prisma.vacancy.findUnique({ where: { id }, include: { school: true, matches: { include: { teacher: true } } } });
+
+export const updateVacancyRequest = async (id: string, input: SchoolRequestPayload) => {
+  const vacancy = await prisma.vacancy.findUnique({ where: { id }, include: { school: true } });
+  if (!vacancy) return null;
+  await prisma.school.update({
+    where: { id: vacancy.schoolId },
+    data: {
+      name: input.schoolName,
+      type: input.schoolType ? optionEnglish(SCHOOL_TYPES, input.schoolType) : vacancy.school.type,
+      applicantType: input.applicantType,
+      city: input.governorate,
+      district: input.city,
+      contactPerson: input.contactPerson || null,
+      phone: input.phone,
+      email: input.email || null,
+    },
+  });
+  return prisma.vacancy.update({
+    where: { id },
+    data: {
+      subject: encodeSubjects(input.subjects, input.subjects.includes("other") ? input.subjectOther : null),
+      level: input.level || null,
+      educationStage: encodeStages(input.educationStage),
+      location: input.location,
+      salaryMin: input.salaryMin,
+      salaryMax: input.salaryMax,
+      requirements: input.requirements || null,
+    },
+  });
+};
+
+export const deleteVacancyRequest = async (id: string) => {
+  const vacancy = await prisma.vacancy.findUnique({ where: { id } });
+  if (!vacancy) return null;
+  await prisma.vacancy.delete({ where: { id } });
+  const remaining = await prisma.vacancy.count({ where: { schoolId: vacancy.schoolId } });
+  if (remaining === 0) await prisma.school.delete({ where: { id: vacancy.schoolId } });
+  return vacancy;
+};
+
 export const createSchoolRequest = async (input: SchoolRequestPayload) => {
   const vacancy = {
     subject: encodeSubjects(input.subjects, input.subjects.includes("other") ? input.subjectOther : null),

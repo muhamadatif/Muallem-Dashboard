@@ -12,6 +12,16 @@ export const createTeacher = async (payload: TeacherCreatePayload) => {
   return res.data;
 };
 
+export const updateTeacher = async (id: string, payload: TeacherCreatePayload) => {
+  const res = await api.put(`/api/teachers/${id}`, payload);
+  return res.data;
+};
+
+export const deleteTeacher = async (id: string) => {
+  const res = await api.delete(`/api/teachers/${id}`);
+  return res.data;
+};
+
 export const setTeacherVerified = async (payload: { id: string; verified: boolean }) => {
   const res = await api.patch("/api/teachers", payload);
   return res.data;

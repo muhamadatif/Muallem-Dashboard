@@ -15,7 +15,7 @@ export const schoolRequestSchema = z
     phone: phoneSchema,
     email: emailSchema,
     subjects: z.array(keyEnum(SUBJECT_KEYS)).min(1).max(SUBJECT_KEYS.length),
-    subjectOther: z.string().trim().max(60),
+    subjectOther: z.string().trim().max(60).optional().default(""),
     level: z.string().trim().max(50),
     educationStage: z.array(keyEnum(REQUEST_STAGE_KEYS)).min(1),
     location: z.string().trim().min(3).max(200),

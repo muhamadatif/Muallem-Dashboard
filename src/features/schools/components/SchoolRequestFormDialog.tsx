@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -8,14 +8,19 @@ import FormField, { inputClass } from "@/components/ui/FormField";
 import MultiSelect from "@/components/ui/MultiSelect";
 import SelectField from "@/components/ui/SelectField";
 import { useLang } from "@/lib/i18n";
-import { cityOptions, governorateOptions, schoolTypeOptions } from "@/lib/options";
+import { cityOptions, governorateOptions, optionKey, schoolTypeOptions } from "@/lib/options";
 import { issuesToFieldErrors } from "@/lib/form-errors";
 import { REQUEST_STAGES, selectStages } from "@/lib/stages";
 import { subjectOptions } from "@/lib/subjects";
 import { useCreateSchoolRequest } from "../hooks/useCreateSchoolRequest";
+import { useUpdateSchoolRequest } from "../hooks/useUpdateSchoolRequest";
 import { schoolRequestSchema } from "../schemas/school-create.schema";
+import { AVAILABILITY, SCHOOL_TYPES, STAGES } from "@/lib/options";
+import { decodeSubjects } from "@/lib/subjects";
+import { decodeStages } from "@/lib/stages";
+import type { VacancyRecord } from "../types";
 
-type Props = { open: boolean; onClose: () => void };
+type Props = { open: boolean; onClose: () => void; vacancy?: VacancyRecord | null };
 
 const EMPTY_FORM = {
   applicantType: "institution",
@@ -38,7 +43,7 @@ const EMPTY_FORM = {
 
 type Form = typeof EMPTY_FORM;
 
-export default function SchoolRequestFormDialog({ open, onClose }: Props) {
+export default function SchoolRequestFormDialog({ open, onClose, vacancy }: Props) {
   const { t, lang } = useLang();
   const c = t.create;
   const f = t.filters;
@@ -46,6 +51,37 @@ export default function SchoolRequestFormDialog({ open, onClose }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const create = useCreateSchoolRequest();
+  const updateMut = useUpdateSchoolRequest();
+  const pending = create.isPending || updateMut.isPending;
+  const isEdit = !!vacancy;
+
+  useEffect(() => {
+    if (!open) return;
+    if (vacancy) {
+      setForm({
+        applicantType: (vacancy.school.applicantType as "institution" | "individual") ?? "institution",
+        schoolName: vacancy.school.name,
+        schoolType: optionKey(SCHOOL_TYPES, vacancy.school.type),
+        governorate: vacancy.school.city,
+        city: vacancy.school.district ?? "",
+        contactPerson: vacancy.school.contactPerson ?? "",
+        phone: vacancy.school.phone,
+        email: vacancy.school.email ?? "",
+        subjects: decodeSubjects(vacancy.subject),
+        subjectOther: "",
+        level: vacancy.level ?? "",
+        educationStage: decodeStages(vacancy.educationStage),
+        location: vacancy.location,
+        salaryMin: vacancy.salaryMin ? String(vacancy.salaryMin) : "",
+        salaryMax: vacancy.salaryMax ? String(vacancy.salaryMax) : "",
+        requirements: vacancy.requirements ?? "",
+      });
+    } else {
+      setForm(EMPTY_FORM);
+    }
+    setErrors({});
+    setServerError("");
+  }, [open, vacancy]);
 
   const update = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
 
@@ -54,7 +90,8 @@ export default function SchoolRequestFormDialog({ open, onClose }: Props) {
     setErrors({});
     setServerError("");
     create.reset();
-  }, [create]);
+    updateMut.reset();
+  }, [create, update]);
 
   const handleClose = () => {
     if (create.isPending) return;
@@ -71,21 +108,25 @@ export default function SchoolRequestFormDialog({ open, onClose }: Props) {
     }
     setErrors({});
     setServerError("");
-    create.mutate(parsed.data, {
-      onSuccess: () => {
-        reset();
-        onClose();
-      },
-      onError: (err) => {
-        setServerError(isAxiosError(err) && err.response?.status === 409 ? c.duplicatePhone : c.failed);
-      },
-    });
+    if (isEdit && vacancy) {
+      updateMut.mutate({ id: vacancy.id, payload: parsed.data }, {
+        onSuccess: () => { setForm(EMPTY_FORM); onClose(); },
+        onError: () => setServerError(c.failed),
+      });
+    } else {
+      create.mutate(parsed.data, {
+        onSuccess: () => { setForm(EMPTY_FORM); onClose(); },
+        onError: (err) => {
+          setServerError(isAxiosError(err) && err.response?.status === 409 ? c.duplicatePhone : c.failed);
+        },
+      });
+    }
   };
 
   const err = (field: string) => errors[field];
 
   return (
-    <Dialog open={open} onClose={handleClose} title={c.requestTitle} description={c.requestDesc} closeLabel={c.cancel}>
+    <Dialog open={open} onClose={handleClose} title={isEdit ? (lang === "ar" ? "تعديل طلب" : "Edit request") : c.requestTitle} description={isEdit ? "" : c.requestDesc} closeLabel={c.cancel}>
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -287,8 +328,8 @@ export default function SchoolRequestFormDialog({ open, onClose }: Props) {
           <Button type="button" variant="ghost" onClick={handleClose} disabled={create.isPending}>
             {c.cancel}
           </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? t.common.saving : c.save}
+          <Button type="submit" disabled={pending}>
+            {pending ? t.common.saving : c.save}
           </Button>
         </footer>
       </form>

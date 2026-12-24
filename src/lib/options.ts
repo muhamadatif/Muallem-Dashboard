@@ -52,6 +52,9 @@ export const locationAliases = (value: string): string[] => {
 export const optionEnglish = (list: Option[], key: string): string =>
   list.find((o) => o.key === key)?.en ?? key;
 
+export const optionKey = (list: Option[], value: string): string =>
+  list.find((o) => o.key === value || o.ar === value || o.en === value)?.key ?? value;
+
 export const governorateLabel = (value: string): string => {
   const index = governoratesAr.indexOf(value);
   return index >= 0 ? governoratesEn[index] : value;

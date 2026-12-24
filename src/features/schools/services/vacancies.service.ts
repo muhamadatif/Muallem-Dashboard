@@ -12,6 +12,16 @@ export const createSchoolRequest = async (payload: SchoolRequestPayload) => {
   return res.data;
 };
 
+export const updateVacancyRequest = async (id: string, payload: SchoolRequestPayload) => {
+  const res = await api.put(`/api/vacancies/${id}`, payload);
+  return res.data;
+};
+
+export const deleteVacancyRequest = async (id: string) => {
+  const res = await api.delete(`/api/vacancies/${id}`);
+  return res.data;
+};
+
 export const setVacancyStatus = async (payload: { id: string; status: "Open" | "Closed" }) => {
   const res = await api.patch("/api/vacancies", payload);
   return res.data;
