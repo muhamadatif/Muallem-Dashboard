@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { locationAliases, optionAliases, optionEnglish, SCHOOL_TYPES, STAGES } from "@/lib/options";
 import { encodeSubjects, subjectContains, subjectKeysForSearch } from "@/lib/subjects";
+import { encodeStages, stageMatchKeys } from "@/lib/stages";
 import { MIN_MATCH_SCORE, scoreMatch } from "@/features/matching/utils/score";
 import type { MatchStatus } from "@/features/matching/types";
 import type { VacancyFilters, VacancyRecord } from "../types";
@@ -21,7 +22,18 @@ export const listVacancies = async (filters: VacancyFilters): Promise<VacancyRec
   const where: Prisma.VacancyWhereInput = {
     school: schoolWhere,
     ...(filters.status ? { status: filters.status } : {}),
-    ...(filters.stage ? { educationStage: { in: optionAliases(STAGES, filters.stage) } } : {}),
+    ...(filters.stage
+      ? {
+          AND: [
+            {
+              OR: [
+                ...stageMatchKeys(filters.stage).map((key) => ({ educationStage: { contains: key } })),
+                { educationStage: { in: optionAliases(STAGES, filters.stage) } },
+              ],
+            },
+          ],
+        }
+      : {}),
     ...(filters.subject ? { subject: { contains: subjectContains(filters.subject) } } : {}),
     ...(filters.q
       ? {
@@ -108,9 +120,9 @@ export const setVacancyStatus = (id: string, status: string) =>
 
 export const createSchoolRequest = async (input: SchoolRequestPayload) => {
   const vacancy = {
-    subject: encodeSubjects(input.subjects),
+    subject: encodeSubjects(input.subjects, input.subjects.includes("other") ? input.subjectOther : null),
     level: input.level || null,
-    educationStage: optionEnglish(STAGES, input.educationStage),
+    educationStage: encodeStages(input.educationStage),
     location: input.location,
     salaryMin: input.salaryMin,
     salaryMax: input.salaryMax,

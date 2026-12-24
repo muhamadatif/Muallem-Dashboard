@@ -8,7 +8,7 @@ export const issuesToFieldErrors = (
   for (const issue of issues) {
     const field = String(issue.path[0] ?? "");
     if (!field || errors[field]) continue;
-    errors[field] = issue.code === "too_small" ? messages.required : messages.invalid;
+    errors[field] = issue.code === "too_small" || issue.message === "required" ? messages.required : messages.invalid;
   }
   return errors;
 };

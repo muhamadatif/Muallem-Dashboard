@@ -8,8 +8,9 @@ import FormField, { inputClass } from "@/components/ui/FormField";
 import MultiSelect from "@/components/ui/MultiSelect";
 import SelectField from "@/components/ui/SelectField";
 import { useLang } from "@/lib/i18n";
-import { cityOptions, governorateOptions, schoolTypeOptions, stageOptions } from "@/lib/options";
+import { cityOptions, governorateOptions, schoolTypeOptions } from "@/lib/options";
 import { issuesToFieldErrors } from "@/lib/form-errors";
+import { REQUEST_STAGES, selectStages } from "@/lib/stages";
 import { subjectOptions } from "@/lib/subjects";
 import { useCreateSchoolRequest } from "../hooks/useCreateSchoolRequest";
 import { schoolRequestSchema } from "../schemas/school-create.schema";
@@ -26,8 +27,9 @@ const EMPTY_FORM = {
   phone: "",
   email: "",
   subjects: [] as string[],
+  subjectOther: "",
   level: "",
-  educationStage: "",
+  educationStage: [] as string[],
   location: "",
   salaryMin: "",
   salaryMax: "",
@@ -204,17 +206,33 @@ export default function SchoolRequestFormDialog({ open, onClose }: Props) {
             />
           </FormField>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <SelectField
-                label={t.common.stage}
-                value={form.educationStage}
-                placeholder={c.pick}
-                options={stageOptions(lang)}
-                onChange={(educationStage) => update({ educationStage })}
+          {form.subjects.includes("other") && (
+            <FormField label={c.specifyRole} htmlFor="request-subjectOther" error={err("subjectOther")}>
+              <input
+                id="request-subjectOther"
+                value={form.subjectOther}
+                onChange={(e) => update({ subjectOther: e.target.value })}
+                placeholder={c.specifyRolePlaceholder}
+                aria-invalid={!!err("subjectOther")}
+                className={inputClass}
               />
-              {err("educationStage") && <p className="text-xs text-rose-300">{err("educationStage")}</p>}
-            </div>
+            </FormField>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={`${t.common.stage} · ${c.stagesHint}`} htmlFor="request-stages" error={err("educationStage")}>
+              <MultiSelect
+                id="request-stages"
+                value={form.educationStage}
+                onChange={(next) => update({ educationStage: selectStages(form.educationStage, next) })}
+                options={REQUEST_STAGES.map((s) => ({ value: s.key, label: lang === "ar" ? s.ar : s.en }))}
+                placeholder={c.pick}
+                searchPlaceholder={c.searchStages}
+                clearLabel={c.clear}
+                noResultsLabel={c.noSubjects}
+                invalid={!!err("educationStage")}
+              />
+            </FormField>
             <FormField label={c.level} htmlFor="request-level" error={err("level")}>
               <input
                 id="request-level"

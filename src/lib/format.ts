@@ -1,4 +1,5 @@
-import { AVAILABILITY, locationAliases, optionAliases, SCHOOL_TYPES, STAGES, type Lang } from "./options";
+import { AVAILABILITY, locationAliases, optionAliases, SCHOOL_TYPES, type Lang } from "./options";
+import { formatStages } from "./stages";
 
 export const availabilityLabel = (value: string, lang: Lang = "en") => {
   const option = AVAILABILITY.find((o) => optionAliases(AVAILABILITY, o.key).includes(value));
@@ -13,10 +14,7 @@ export const localName = (value: string, lang: Lang = "en") => {
 export const placeLabel = (city: string, district: string | null, lang: Lang = "en") =>
   [localName(city, lang), district ? localName(district, lang) : null].filter(Boolean).join(" · ");
 
-export const stageLabel = (value: string, lang: Lang = "en") => {
-  const option = STAGES.find((o) => optionAliases(STAGES, o.key).includes(value));
-  return option ? (lang === "ar" ? option.ar : option.en) : value;
-};
+export const stageLabel = (value: string, lang: Lang = "en") => formatStages(value, lang);
 
 export const schoolTypeLabel = (value: string, lang: Lang = "en") => {
   const option = SCHOOL_TYPES.find((o) => optionAliases(SCHOOL_TYPES, o.key).includes(value));

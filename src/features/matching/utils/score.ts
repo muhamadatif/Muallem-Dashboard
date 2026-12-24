@@ -1,5 +1,6 @@
 import { locationAliases, stageKeyOf } from "@/lib/options";
 import { decodeSubjects } from "@/lib/subjects";
+import { decodeStages } from "@/lib/stages";
 
 type SalaryRange = { salaryMin: number | null; salaryMax: number | null };
 
@@ -48,8 +49,9 @@ const salaryOverlaps = (a: SalaryRange, b: SalaryRange) =>
 
 export const scoreMatch = (teacher: TeacherProfile, vacancy: VacancyProfile): number => {
   const stage = stageKeyOf(teacher.educationStage);
+  const vacancyStages = decodeStages(vacancy.educationStage);
   let score = 0;
-  if (stage && stage === stageKeyOf(vacancy.educationStage)) score += 35;
+  if (stage && (vacancyStages.includes("all") || vacancyStages.includes(stage))) score += 35;
   if (subjectMatches(teacher.subjects, vacancy.subject)) score += 35;
   if (sameLocation(teacher.city, vacancy.school.city)) score += 15;
   if (sameLocation(teacher.district, vacancy.school.district)) score += 10;
