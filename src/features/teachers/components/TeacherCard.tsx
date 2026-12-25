@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Clock, GraduationCap, Mail, MapPin, Phone, Wallet } from "lucide-react";
+import { BadgeCheck, Clock, FileText, GraduationCap, Mail, MapPin, Phone, Wallet } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -110,6 +110,16 @@ export default function TeacherCard({
             className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-teal-200 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
           >
             <Mail aria-hidden="true" className="h-4 w-4" /> {teacher.email}
+          </a>
+        )}
+        {teacher.cvUrl && (
+          <a
+            href={`/api/teachers/${teacher.id}/cv`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-teal-200 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
+          >
+            <FileText aria-hidden="true" className="h-4 w-4" /> {ar ? "السيرة" : "CV"}
           </a>
         )}
         <span className="text-xs text-slate-500">

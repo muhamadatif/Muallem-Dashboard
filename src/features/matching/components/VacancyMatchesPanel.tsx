@@ -67,7 +67,7 @@ export default function VacancyMatchesPanel({ open, onClose, vacancyId, vacancyS
             {ar ? "قدّموا على الوظيفة" : "Applied to this job"} ({data?.applied.length ?? 0})
           </h3>
           <div className="flex flex-col gap-3">
-            {data?.applied.length === 0 && <p className="text-sm text-slate-400">{ar ? "لا يوجد متقدمون yet." : "No applicants yet."}</p>}
+            {data?.applied.length === 0 && <p className="text-sm text-slate-400">{ar ? "لا يوجد متقدمون." : "No applicants yet."}</p>}
             {data?.applied.map((teacher) => (
               <TeacherRow
                 key={teacher.id}

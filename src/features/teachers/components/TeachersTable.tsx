@@ -43,6 +43,7 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
               <th className="px-6 py-4 font-medium">{t.common.contact}</th>
               <th className="px-6 py-4 font-medium">{t.common.location}</th>
               <th className="px-6 py-4 font-medium">{t.common.subject} / {t.common.stage}</th>
+              <th className="px-6 py-4 font-medium">{ar ? "السيرة" : "CV"}</th>
               <th className="px-6 py-4 font-medium">{t.common.experience}</th>
               <th className="px-6 py-4 font-medium">{t.common.available}</th>
               <th className="px-6 py-4 font-medium">{t.common.status}</th>
@@ -69,6 +70,15 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
                 <td className="px-6 py-4">
                   <p className="text-slate-200">{formatSubjects(teacher.subjects, lang)}</p>
                   <p className="text-xs text-slate-400">{stageLabel(teacher.educationStage, lang)}</p>
+                </td>
+                <td className="px-6 py-4">
+                  {teacher.cvUrl ? (
+                    <a href={`/api/teachers/${teacher.id}/cv`} className="text-xs font-medium text-teal-200 hover:underline" target="_blank" rel="noreferrer">
+                      {ar ? "عرض" : "View"}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-slate-500">—</span>
+                  )}
                 </td>
                 <td className="px-6 py-4 text-slate-300">{teacher.yearsExperience} {t.common.yrs}</td>
                 <td className="px-6 py-4 text-slate-300">{availabilityLabel(teacher.availability, lang)}</td>

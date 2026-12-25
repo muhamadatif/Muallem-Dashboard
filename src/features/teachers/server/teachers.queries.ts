@@ -66,6 +66,7 @@ export const listTeachers = async (filters: TeacherFilters): Promise<TeacherReco
       salaryMin: teacher.salaryMin,
       salaryMax: teacher.salaryMax,
       availability: teacher.availability,
+      cvUrl: teacher.cvUrl,
       verified: teacher.verified,
       createdAt: teacher.createdAt.toISOString(),
       matches: teacher.matches.map((m) => ({
@@ -74,6 +75,10 @@ export const listTeachers = async (filters: TeacherFilters): Promise<TeacherReco
         score: m.score,
         label: m.vacancy.school.name,
         sublabel: m.vacancy.subject,
+        vacancyId: m.vacancy.id,
+        city: m.vacancy.school.city,
+        district: m.vacancy.school.district,
+        createdAt: m.createdAt.toISOString(),
       })),
       suggestions,
     };
@@ -88,6 +93,40 @@ export const getTeacher = (id: string) =>
     where: { id },
     include: { matches: { include: { vacancy: { include: { school: true } } } } },
   });
+
+export const getTeacherRecord = async (id: string): Promise<TeacherRecord | null> => {
+  const teacher = await getTeacher(id);
+  if (!teacher) return null;
+  return {
+    id: teacher.id,
+    fullName: teacher.fullName,
+    phone: teacher.phone,
+    email: teacher.email,
+    subjects: teacher.subjects,
+    educationStage: teacher.educationStage,
+    city: teacher.city,
+    district: teacher.district,
+    yearsExperience: teacher.yearsExperience,
+    salaryMin: teacher.salaryMin,
+    salaryMax: teacher.salaryMax,
+    availability: teacher.availability,
+    cvUrl: teacher.cvUrl,
+    verified: teacher.verified,
+    createdAt: teacher.createdAt.toISOString(),
+    matches: teacher.matches.map((m) => ({
+      id: m.id,
+      status: m.status as MatchStatus,
+      score: m.score,
+      label: m.vacancy.school.name,
+      sublabel: m.vacancy.subject,
+      vacancyId: m.vacancy.id,
+      city: m.vacancy.school.city,
+      district: m.vacancy.school.district,
+      createdAt: m.createdAt.toISOString(),
+    })),
+    suggestions: [],
+  };
+};
 
 export const updateTeacher = (id: string, input: TeacherCreatePayload) =>
   prisma.teacher.update({

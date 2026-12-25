@@ -7,6 +7,11 @@ export const fetchTeachers = async (filters: TeacherFilters): Promise<TeacherRec
   return res.data;
 };
 
+export const fetchTeacher = async (id: string): Promise<TeacherRecord> => {
+  const res = await api.get<TeacherRecord>(`/api/teachers/${id}`);
+  return res.data;
+};
+
 export const createTeacher = async (payload: TeacherCreatePayload) => {
   const res = await api.post("/api/teachers", payload);
   return res.data;

@@ -23,6 +23,7 @@ export type TeacherRecord = {
   salaryMin: number | null;
   salaryMax: number | null;
   availability: string;
+  cvUrl: string | null;
   verified: boolean;
   createdAt: string;
   matches: MatchSummary[];

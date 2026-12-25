@@ -9,6 +9,9 @@ import { useLang } from "@/lib/i18n";
 import { fetchVacancies } from "@/features/schools/services/vacancies.service";
 import { useDeleteSchoolRequest } from "@/features/schools/hooks/useUpdateSchoolRequest";
 import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPanel";
+import { formatSubjects } from "@/lib/subjects";
+import { stageLabel } from "@/lib/format";
+import { formatSalary } from "@/lib/format";
 import type { VacancyRecord } from "@/features/schools/types";
 
 export default function SchoolDetailView() {
@@ -44,10 +47,10 @@ export default function SchoolDetailView() {
           <div><dt className="text-xs text-slate-400">{ar ? "المسؤول" : "Contact"}</dt><dd className="font-semibold">{vacancy.school.contactPerson ?? "—"}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt><dd className="font-semibold" dir="ltr">{vacancy.school.phone}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "المكان" : "Location"}</dt><dd className="font-semibold">{vacancy.school.city} · {vacancy.school.district ?? ""}</dd></div>
-          <div><dt className="text-xs text-slate-400">{t.common.subject}</dt><dd className="font-semibold">{vacancy.subject}</dd></div>
-          <div><dt className="text-xs text-slate-400">{t.common.stage}</dt><dd className="font-semibold">{vacancy.educationStage}</dd></div>
+          <div><dt className="text-xs text-slate-400">{t.common.subject}</dt><dd className="font-semibold">{formatSubjects(vacancy.subject, lang)}</dd></div>
+          <div><dt className="text-xs text-slate-400">{t.common.stage}</dt><dd className="font-semibold">{stageLabel(vacancy.educationStage, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.status}</dt><dd className="font-semibold">{vacancy.status}</dd></div>
-          <div><dt className="text-xs text-slate-400">{t.common.salary}</dt><dd className="font-semibold">{vacancy.salaryMin ?? "—"} – {vacancy.salaryMax ?? "—"}</dd></div>
+          <div><dt className="text-xs text-slate-400">{t.common.salary}</dt><dd className="font-semibold">{formatSalary(vacancy.salaryMin, vacancy.salaryMax, lang)}</dd></div>
         </dl>
       </GlassCard>
       <VacancyMatchesPanel open={matchesOpen} onClose={() => setMatchesOpen(false)} vacancyId={vacancy.id} vacancySubject={vacancy.subject} />

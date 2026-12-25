@@ -7,6 +7,10 @@ export type MatchSummary = {
   score: number;
   label: string;
   sublabel: string;
+  vacancyId: string;
+  city: string;
+  district: string | null;
+  createdAt: string;
 };
 
 export type MatchCandidate = {
