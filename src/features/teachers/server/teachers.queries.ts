@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { del } from "@vercel/blob";
 import { AVAILABILITY, locationAliases, optionAliases, optionEnglish, STAGES } from "@/lib/options";
 import { encodeSubjects, subjectContains, subjectKeysForSearch } from "@/lib/subjects";
 import { MIN_MATCH_SCORE, scoreMatch } from "@/features/matching/utils/score";
@@ -146,7 +147,17 @@ export const updateTeacher = (id: string, input: TeacherCreatePayload) =>
     },
   });
 
-export const deleteTeacher = (id: string) => prisma.teacher.delete({ where: { id } });
+export const deleteTeacher = async (id: string) => {
+  const teacher = await prisma.teacher.findUnique({ where: { id }, select: { cvUrl: true } });
+  if (teacher?.cvUrl) {
+    try {
+      await del(teacher.cvUrl, { token: process.env.BLOB_READ_WRITE_TOKEN });
+    } catch (err) {
+      console.error("cv blob delete failed", err);
+    }
+  }
+  return prisma.teacher.delete({ where: { id } });
+};
 
 export const findTeacherByPhone = (phone: string) =>
   prisma.teacher.findFirst({ where: { phone }, select: { id: true } });
