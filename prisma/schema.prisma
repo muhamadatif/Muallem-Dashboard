@@ -38,6 +38,8 @@ model School {
   phone         String
   email         String?
   verified      Boolean   @default(false)
+  freeHireUsed  Boolean   @default(false)
+  freeHireDate  DateTime?
   createdAt     DateTime  @default(now())
   vacancies     Vacancy[]
 }
@@ -70,6 +72,7 @@ model Match {
   score      Int      @default(0)
   status     String   @default("Proposed")
   fee        Int?
+  hiredAt    DateTime?
   createdAt  DateTime @default(now())
 
   @@unique([teacherId, vacancyId])

@@ -105,6 +105,8 @@ export const listVacancies = async (filters: VacancyFilters): Promise<VacancyRec
         contactPerson: vacancy.school.contactPerson,
         phone: vacancy.school.phone,
         email: vacancy.school.email,
+        freeHireUsed: (vacancy.school as any).freeHireUsed ?? false,
+        freeHireDate: (vacancy.school as any).freeHireDate ? new Date((vacancy.school as any).freeHireDate).toISOString() : null,
       },
       matches: vacancy.matches.map((m) => ({
         id: m.id,
@@ -164,6 +166,7 @@ export const updateVacancyRequest = async (id: string, input: SchoolRequestPaylo
 export const deleteVacancyRequest = async (id: string) => {
   const vacancy = await prisma.vacancy.findUnique({ where: { id } });
   if (!vacancy) return null;
+  await prisma.match.deleteMany({ where: { vacancyId: id } });
   await prisma.vacancy.delete({ where: { id } });
   const remaining = await prisma.vacancy.count({ where: { schoolId: vacancy.schoolId } });
   if (remaining === 0) await prisma.school.delete({ where: { id: vacancy.schoolId } });

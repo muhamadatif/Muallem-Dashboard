@@ -11,7 +11,7 @@ import { useDeleteSchoolRequest } from "@/features/schools/hooks/useUpdateSchool
 import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPanel";
 import { formatSubjects } from "@/lib/subjects";
 import { stageLabel } from "@/lib/format";
-import { formatSalary } from "@/lib/format";
+import { formatSalary, schoolTypeLabel } from "@/lib/format";
 import type { VacancyRecord } from "@/features/schools/types";
 
 export default function SchoolDetailView() {
@@ -44,13 +44,24 @@ export default function SchoolDetailView() {
       <GlassCard className="p-6">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div><dt className="text-xs text-slate-400">{ar ? "المؤسسة" : "Institution"}</dt><dd className="font-semibold">{vacancy.school.name}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "نوع الطلب" : "Request type"}</dt><dd className="font-semibold">{vacancy.school.applicantType === "individual" ? (ar ? "ولي أمر / طلب منزلي" : "Parent / Home tutoring") : (ar ? "مؤسسة تعليمية" : "Educational institution")}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "نوع المؤسسة" : "Institution type"}</dt><dd className="font-semibold">{schoolTypeLabel(vacancy.school.type, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "المسؤول" : "Contact"}</dt><dd className="font-semibold">{vacancy.school.contactPerson ?? "—"}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt><dd className="font-semibold" dir="ltr">{vacancy.school.phone}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "البريد الإلكتروني" : "Email"}</dt><dd className="font-semibold" dir="ltr">{vacancy.school.email ?? "—"}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "المكان" : "Location"}</dt><dd className="font-semibold">{vacancy.school.city} · {vacancy.school.district ?? ""}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.subject}</dt><dd className="font-semibold">{formatSubjects(vacancy.subject, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.stage}</dt><dd className="font-semibold">{stageLabel(vacancy.educationStage, lang)}</dd></div>
-          <div><dt className="text-xs text-slate-400">{t.common.status}</dt><dd className="font-semibold">{vacancy.status}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "الصف / المستوى" : "Level"}</dt><dd className="font-semibold">{vacancy.level ?? "—"}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "العنوان" : "Address"}</dt><dd className="font-semibold">{vacancy.location}</dd></div>
+          {vacancy.description && <div><dt className="text-xs text-slate-400">{ar ? "الوصف" : "Description"}</dt><dd className="font-semibold">{vacancy.description}</dd></div>}
+          {vacancy.requirements && <div><dt className="text-xs text-slate-400">{ar ? "المتطلبات" : "Requirements"}</dt><dd className="font-semibold">{vacancy.requirements}</dd></div>}
+          {vacancy.workingHours && <div><dt className="text-xs text-slate-400">{ar ? "ساعات العمل" : "Working hours"}</dt><dd className="font-semibold">{vacancy.workingHours}</dd></div>}
+          {vacancy.startDate && <div><dt className="text-xs text-slate-400">{ar ? "تاريخ البدء" : "Start date"}</dt><dd className="font-semibold">{vacancy.startDate}</dd></div>}
           <div><dt className="text-xs text-slate-400">{t.common.salary}</dt><dd className="font-semibold">{formatSalary(vacancy.salaryMin, vacancy.salaryMax, lang)}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "الحالة" : "Status"}</dt><dd className="font-semibold">{vacancy.status === "Open" ? t.open : t.closed}</dd></div>
+          <div><dt className="text-xs text-slate-400">{t.common.posted}</dt><dd className="font-semibold">{vacancy.createdAt}</dd></div>
+          {vacancy.school.freeHireUsed && <div><dt className="text-xs text-slate-400">{ar ? "توظيف مجاني" : "Free hire"}</dt><dd className="font-semibold">{ar ? "مستخدم" : "Used"} {vacancy.school.freeHireDate ? `(${vacancy.school.freeHireDate})` : ""}</dd></div>}
         </dl>
       </GlassCard>
       <VacancyMatchesPanel open={matchesOpen} onClose={() => setMatchesOpen(false)} vacancyId={vacancy.id} vacancySubject={vacancy.subject} />

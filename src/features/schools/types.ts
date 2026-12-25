@@ -34,6 +34,8 @@ export type VacancyRecord = {
     contactPerson: string | null;
     phone: string;
     email: string | null;
+    freeHireUsed: boolean;
+    freeHireDate: string | null;
   };
   matches: MatchSummary[];
   suggestions: MatchCandidate[];

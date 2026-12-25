@@ -47,6 +47,8 @@ export default function MatchesView() {
                 <tr className="text-xs uppercase tracking-[0.2em] text-slate-400">
                   <th className="px-6 py-4 text-start">{ar ? "المدرسة" : "School"}</th>
                   <th className="px-6 py-4 text-start">{ar ? "المدرس" : "Teacher"}</th>
+                  <th className="px-6 py-4 text-start">{ar ? "الهاتف" : "Phone"}</th>
+                  <th className="px-6 py-4 text-start">{ar ? "السيرة" : "CV"}</th>
                   <th className="px-6 py-4 text-start">{ar ? "الطلب" : "Request"}</th>
                   <th className="px-6 py-4 text-start">{t.common.status}</th>
                   <th className="px-6 py-4 text-start">{ar ? "الرسوم" : "Fee"}</th>
@@ -62,7 +64,16 @@ export default function MatchesView() {
                     </td>
                     <td className="px-6 py-4">
                       <Link href={`/teachers/${m.teacher.id}`} className="font-semibold text-white hover:text-teal-200">{m.teacher.fullName}</Link>
-                      <p className="text-xs text-slate-400" dir="ltr">{m.teacher.phone}</p>
+                    </td>
+                    <td className="px-6 py-4" dir="ltr">{m.teacher.phone}</td>
+                    <td className="px-6 py-4">
+                      {m.teacher.cvUrl ? (
+                        <a href={`/api/teachers/${m.teacher.id}/cv`} target="_blank" rel="noreferrer" className="text-xs font-medium text-teal-200 hover:underline">
+                          {ar ? "عرض" : "View"}
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-500">—</span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <p className="text-slate-200">{formatSubjects(m.vacancy.subject, lang)}</p>

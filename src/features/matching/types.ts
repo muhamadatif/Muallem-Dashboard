@@ -25,8 +25,9 @@ export type MatchRecord = {
   status: MatchStatus;
   score: number;
   fee: number | null;
+  hiredAt: string | null;
   createdAt: string;
-  teacher: { id: string; fullName: string; phone: string; subjects: string; educationStage: string; yearsExperience: number };
+  teacher: { id: string; fullName: string; phone: string; cvUrl: string | null; subjects: string; educationStage: string; yearsExperience: number };
   vacancy: { id: string; subject: string; educationStage: string; location: string };
   school: { id: string; name: string; city: string; district: string | null };
 };

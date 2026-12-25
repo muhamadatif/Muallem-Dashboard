@@ -26,7 +26,7 @@ export const formatSalary = (min: number | null, max: number | null, lang: Lang 
   const fmt = (n: number) => n.toLocaleString(locale);
   const unit = lang === "ar" ? "جنيه" : "EGP";
   const none = lang === "ar" ? "غير محدد" : "Not specified";
-  if (min === null && max === null) return none;
+  if (min === null && max === null) return lang === "ar" ? "قابل للتفاوض" : "Negotiable";
   if (min !== null && max !== null) return `${fmt(min)} – ${fmt(max)} ${unit}`;
   return `${fmt((min ?? max) as number)} ${unit}`;
 };

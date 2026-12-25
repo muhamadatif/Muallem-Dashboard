@@ -156,6 +156,7 @@ export const deleteTeacher = async (id: string) => {
       console.error("cv blob delete failed", err);
     }
   }
+  await prisma.match.deleteMany({ where: { teacherId: id } });
   return prisma.teacher.delete({ where: { id } });
 };
 

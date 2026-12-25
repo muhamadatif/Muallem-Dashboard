@@ -35,8 +35,13 @@ export default function LoginForm() {
       </div>
 
       <form
+        method="post"
+        action="#"
         noValidate
-        onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmit((values) => mutation.mutate(values))(e);
+        }}
         className="flex flex-col gap-4"
       >
         <div className="flex flex-col gap-1.5">

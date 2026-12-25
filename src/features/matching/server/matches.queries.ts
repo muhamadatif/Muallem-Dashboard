@@ -104,11 +104,13 @@ export const listMatches = async (status?: string): Promise<MatchRecord[]> => {
     status: m.status as MatchStatus,
     score: m.score,
     fee: m.fee,
+    hiredAt: m.hiredAt ? m.hiredAt.toISOString() : null,
     createdAt: m.createdAt.toISOString(),
     teacher: {
       id: m.teacher.id,
       fullName: m.teacher.fullName,
       phone: m.teacher.phone,
+      cvUrl: m.teacher.cvUrl,
       subjects: m.teacher.subjects,
       educationStage: m.teacher.educationStage,
       yearsExperience: m.teacher.yearsExperience,
@@ -128,11 +130,25 @@ export const listMatches = async (status?: string): Promise<MatchRecord[]> => {
   }));
 };
 
-export const setMatchStatus = (id: string, status?: MatchStatus, fee?: number) =>
-  prisma.match.update({
-    where: { id },
-    data: {
-      ...(status ? { status } : {}),
-      ...(fee !== undefined ? { fee } : {}),
-    },
-  });
+export const setMatchStatus = async (id: string, status?: MatchStatus, fee?: number) => {
+  const existing = await prisma.match.findUnique({ where: { id }, include: { vacancy: { include: { school: true } } } });
+  if (!existing) return null;
+
+  const data: Record<string, unknown> = {};
+  if (status) {
+    data.status = status;
+    if (status === "Hired") data.hiredAt = new Date();
+  }
+  if (fee !== undefined) data.fee = fee;
+
+  const updated = await prisma.match.update({ where: { id }, data });
+
+  if (status === "Hired" && !existing.vacancy.school.freeHireUsed) {
+    await prisma.school.update({
+      where: { id: existing.vacancy.schoolId },
+      data: { freeHireUsed: true, freeHireDate: new Date() },
+    });
+  }
+
+  return updated;
+};

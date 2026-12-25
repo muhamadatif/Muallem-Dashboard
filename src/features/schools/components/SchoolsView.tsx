@@ -63,8 +63,7 @@ export default function SchoolsView() {
         resultCount={vacancies.data ? records.length : undefined}
       />
 
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-400">{ar ? `${records.length} نتيجة` : `${records.length} result${records.length === 1 ? "" : "s"}`}</p>
+      <div className="flex items-center justify-end">
         <ViewToggle mode={view} onChange={setView} />
       </div>
 
