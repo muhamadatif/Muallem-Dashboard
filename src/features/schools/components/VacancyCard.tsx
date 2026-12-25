@@ -71,7 +71,7 @@ export default function VacancyCard({
             <Building2 aria-hidden="true" className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <Link href={`/schools/${vacancy.id}`} className="relative z-10 block w-full truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
+            <Link href={`/institutions/${school.id}`} className="relative z-10 block w-full truncate text-base font-semibold text-white hover:text-teal-200">{school.name}</Link>
             <p className="truncate text-sm text-slate-400">
               {isParent ? t.common.parentTutoring : schoolTypeLabel(school.type, lang)} · {placeLabel(school.city, school.district, lang)}
             </p>

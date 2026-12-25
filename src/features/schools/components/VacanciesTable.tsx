@@ -56,7 +56,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, 
               return (
                 <tr key={vacancy.id} onClick={(e) => openRow(vacancy.id, e)} className="cursor-pointer transition hover:bg-white/5">
                   <td className="px-6 py-4">
-                    <Link href={`/schools/${vacancy.id}`} className="font-semibold text-white hover:text-teal-200">{vacancy.school.name}</Link>
+                    <Link href={`/institutions/${vacancy.school.id}`} className="font-semibold text-white hover:text-teal-200">{vacancy.school.name}</Link>
                     <p className="text-xs text-slate-400">
                       {isParent ? t.common.parentTutoring : schoolTypeLabel(vacancy.school.type, lang)} · {formatDate(vacancy.createdAt, lang)}
                     </p>

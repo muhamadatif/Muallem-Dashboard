@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getVacancyMatches, listMatches, setMatchStatus, upsertMatch } from "@/features/matching/server/matches.queries";
+import { deleteMatch, getVacancyMatches, listMatches, setMatchStatus, upsertMatch } from "@/features/matching/server/matches.queries";
 import { MATCH_STATUSES } from "@/features/matching/types";
 
 const createSchema = z.object({
@@ -36,6 +36,13 @@ const updateSchema = z
     fee: z.number().int().nonnegative().optional(),
   })
   .refine((v) => v.status !== undefined || v.fee !== undefined, { message: "status or fee required" });
+
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ message: "id is required" }, { status: 400 });
+  await deleteMatch(id);
+  return NextResponse.json({ ok: true });
+}
 
 export async function PATCH(req: Request) {
   const parsed = updateSchema.safeParse(await req.json());

@@ -11,6 +11,11 @@ export const updateMatchStatus = async (payload: { id: string; status?: MatchSta
   return res.data;
 };
 
+export const deleteMatch = async (id: string) => {
+  const res = await api.delete(`/api/matches?id=${encodeURIComponent(id)}`);
+  return res.data;
+};
+
 export const fetchMatches = async (status?: string) => {
   const res = await api.get("/api/matches", { params: status ? { status } : {} });
   return res.data as MatchRecord[];

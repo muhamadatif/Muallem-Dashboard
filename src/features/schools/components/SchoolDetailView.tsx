@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -32,7 +33,7 @@ export default function SchoolDetailView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-white">{vacancy.school.name}</h1>
+        <h1 className="text-2xl font-bold text-white"><Link href={`/institutions/${vacancy.school.id}`} className="hover:text-teal-200">{vacancy.school.name}</Link></h1>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setMatchesOpen(true)}>{ar ? "المطابقات" : "Matches"}</Button>
           <Button variant="outline" onClick={() => router.push(`/schools/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>

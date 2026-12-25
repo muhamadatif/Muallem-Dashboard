@@ -1,12 +1,14 @@
-import { BarChart3, GraduationCap, Handshake, LayoutDashboard, School } from "lucide-react";
+import { BarChart3, Building2, GraduationCap, Handshake, LayoutDashboard, MessageSquare, School } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; labelKey: "overview" | "requests" | "teachers" | "matches" | "reports"; icon: LucideIcon };
+export type NavItem = { href: string; labelKey: "overview" | "requests" | "teachers" | "institutions" | "matches" | "reviews" | "reports"; icon: LucideIcon };
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", labelKey: "overview", icon: LayoutDashboard },
   { href: "/schools", labelKey: "requests", icon: School },
   { href: "/teachers", labelKey: "teachers", icon: GraduationCap },
+  { href: "/institutions", labelKey: "institutions", icon: Building2 },
   { href: "/matches", labelKey: "matches", icon: Handshake },
+  { href: "/reviews", labelKey: "reviews", icon: MessageSquare },
   { href: "/reports", labelKey: "reports", icon: BarChart3 },
 ];

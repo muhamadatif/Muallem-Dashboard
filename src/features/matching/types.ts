@@ -26,6 +26,7 @@ export type MatchRecord = {
   score: number;
   fee: number | null;
   hiredAt: string | null;
+  reviewToken: string | null;
   createdAt: string;
   teacher: { id: string; fullName: string; phone: string; cvUrl: string | null; subjects: string; educationStage: string; yearsExperience: number };
   vacancy: { id: string; subject: string; educationStage: string; location: string };

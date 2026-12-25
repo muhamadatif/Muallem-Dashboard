@@ -105,6 +105,7 @@ export const listMatches = async (status?: string): Promise<MatchRecord[]> => {
     score: m.score,
     fee: m.fee,
     hiredAt: m.hiredAt ? m.hiredAt.toISOString() : null,
+    reviewToken: m.reviewToken,
     createdAt: m.createdAt.toISOString(),
     teacher: {
       id: m.teacher.id,
@@ -130,6 +131,8 @@ export const listMatches = async (status?: string): Promise<MatchRecord[]> => {
   }));
 };
 
+export const deleteMatch = (id: string) => prisma.match.delete({ where: { id } });
+
 export const setMatchStatus = async (id: string, status?: MatchStatus, fee?: number) => {
   const existing = await prisma.match.findUnique({ where: { id }, include: { vacancy: { include: { school: true } } } });
   if (!existing) return null;
@@ -137,7 +140,10 @@ export const setMatchStatus = async (id: string, status?: MatchStatus, fee?: num
   const data: Record<string, unknown> = {};
   if (status) {
     data.status = status;
-    if (status === "Hired") data.hiredAt = new Date();
+    if (status === "Hired") {
+      data.hiredAt = new Date();
+      if (!existing.reviewToken) data.reviewToken = crypto.randomUUID();
+    }
   }
   if (fee !== undefined) data.fee = fee;
 
