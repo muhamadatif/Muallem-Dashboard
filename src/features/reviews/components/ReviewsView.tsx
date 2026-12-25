@@ -4,7 +4,7 @@ import { useState } from "react";
 import GlassCard from "@/components/ui/GlassCard";
 import Button from "@/components/ui/Button";
 import { useLang } from "@/lib/i18n";
-import { useReviews, useSetReviewStatus } from "../hooks/useReviews";
+import { useDeleteReview, useReviews, useSetReviewStatus } from "../hooks/useReviews";
 
 export default function ReviewsView() {
   const { t, lang } = useLang();
@@ -12,6 +12,7 @@ export default function ReviewsView() {
   const [tab, setTab] = useState<"pending" | "approved">("pending");
   const { data: reviews, isPending } = useReviews(tab);
   const setStatus = useSetReviewStatus();
+  const del = useDeleteReview();
 
   return (
     <div className="flex flex-col gap-6">
@@ -57,6 +58,9 @@ export default function ReviewsView() {
                       {ar ? "إلغاء النشر" : "Unpublish"}
                     </Button>
                   )}
+                  <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف الرأي؟" : "Delete review?")) del.mutate(r.id); }} disabled={del.isPending} className="text-rose-300">
+                    {ar ? "حذف" : "Delete"}
+                  </Button>
                 </div>
               </div>
             </GlassCard>

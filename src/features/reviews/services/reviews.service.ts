@@ -10,3 +10,8 @@ export const setReviewStatus = async (payload: { id: string; status: "pending" |
   const res = await api.patch("/api/reviews", payload);
   return res.data;
 };
+
+export const deleteReview = async (id: string) => {
+  const res = await api.delete(`/api/reviews?id=${encodeURIComponent(id)}`);
+  return res.data;
+};

@@ -11,8 +11,7 @@ import { fetchVacancies } from "@/features/schools/services/vacancies.service";
 import { useDeleteSchoolRequest } from "@/features/schools/hooks/useUpdateSchoolRequest";
 import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPanel";
 import { formatSubjects } from "@/lib/subjects";
-import { stageLabel } from "@/lib/format";
-import { formatSalary, schoolTypeLabel } from "@/lib/format";
+import { formatDate, formatSalary, schoolTypeLabel, stageLabel } from "@/lib/format";
 import type { VacancyRecord } from "@/features/schools/types";
 
 export default function SchoolDetailView() {
@@ -58,11 +57,11 @@ export default function SchoolDetailView() {
           {vacancy.description && <div><dt className="text-xs text-slate-400">{ar ? "الوصف" : "Description"}</dt><dd className="font-semibold">{vacancy.description}</dd></div>}
           {vacancy.requirements && <div><dt className="text-xs text-slate-400">{ar ? "المتطلبات" : "Requirements"}</dt><dd className="font-semibold">{vacancy.requirements}</dd></div>}
           {vacancy.workingHours && <div><dt className="text-xs text-slate-400">{ar ? "ساعات العمل" : "Working hours"}</dt><dd className="font-semibold">{vacancy.workingHours}</dd></div>}
-          {vacancy.startDate && <div><dt className="text-xs text-slate-400">{ar ? "تاريخ البدء" : "Start date"}</dt><dd className="font-semibold">{vacancy.startDate}</dd></div>}
-          <div><dt className="text-xs text-slate-400">{t.common.salary}</dt><dd className="font-semibold">{formatSalary(vacancy.salaryMin, vacancy.salaryMax, lang)}</dd></div>
+          <div><dt className="text-xs text-slate-400">{t.common.salary}</dt><dd className="font-semibold break-words">{formatSalary(vacancy.salaryMin, vacancy.salaryMax, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "الحالة" : "Status"}</dt><dd className="font-semibold">{vacancy.status === "Open" ? t.open : t.closed}</dd></div>
-          <div><dt className="text-xs text-slate-400">{t.common.posted}</dt><dd className="font-semibold">{vacancy.createdAt}</dd></div>
-          {vacancy.school.freeHireUsed && <div><dt className="text-xs text-slate-400">{ar ? "توظيف مجاني" : "Free hire"}</dt><dd className="font-semibold">{ar ? "مستخدم" : "Used"} {vacancy.school.freeHireDate ? `(${vacancy.school.freeHireDate})` : ""}</dd></div>}
+          {vacancy.startDate && <div><dt className="text-xs text-slate-400">{ar ? "تاريخ البدء" : "Start date"}</dt><dd className="font-semibold">{formatDate(vacancy.startDate, lang)}</dd></div>}
+          <div><dt className="text-xs text-slate-400">{t.common.posted}</dt><dd className="font-semibold">{formatDate(vacancy.createdAt, lang)}</dd></div>
+          {vacancy.school.freeHireUsed && <div><dt className="text-xs text-slate-400">{ar ? "توظيف مجاني" : "Free hire"}</dt><dd className="font-semibold">{ar ? "مستخدم" : "Used"} {vacancy.school.freeHireDate ? `(${formatDate(vacancy.school.freeHireDate, lang)})` : ""}</dd></div>}
         </dl>
       </GlassCard>
       <VacancyMatchesPanel open={matchesOpen} onClose={() => setMatchesOpen(false)} vacancyId={vacancy.id} vacancySubject={vacancy.subject} />

@@ -39,3 +39,5 @@ export const setReviewStatus = (id: string, status: "approved" | "rejected" | "p
       publishedAt: status === "approved" ? new Date() : null,
     },
   });
+
+export const deleteReview = (id: string) => prisma.testimonial.delete({ where: { id } });

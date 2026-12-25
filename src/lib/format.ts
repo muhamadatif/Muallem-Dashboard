@@ -32,7 +32,7 @@ export const formatSalary = (min: number | null, max: number | null, lang: Lang 
 };
 
 export const formatDate = (iso: string, lang: Lang = "en") =>
-  new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Cairo" });
 
 export const initials = (name: string) =>
   name

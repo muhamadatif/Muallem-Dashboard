@@ -4,7 +4,7 @@ import Link from "next/link";
 import GlassCard from "@/components/ui/GlassCard";
 import { useLang } from "@/lib/i18n";
 import { useInstitutions } from "../hooks/useInstitutions";
-import { schoolTypeLabel, placeLabel } from "@/lib/format";
+import { formatDate, schoolTypeLabel, placeLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
 
 export default function InstitutionsView() {
@@ -36,7 +36,6 @@ export default function InstitutionsView() {
                 <tr key={inst.id} className="transition hover:bg-white/5">
                   <td className="px-6 py-4">
                     <Link href={`/institutions/${inst.id}`} className="font-semibold text-white hover:text-teal-200">{inst.name}</Link>
-                    <p className="text-xs text-slate-400">{inst.verified ? (ar ? "موثق" : "Verified") : (ar ? "قيد المراجعة" : "Pending")}</p>
                   </td>
                   <td className="px-6 py-4 text-slate-300">{schoolTypeLabel(inst.type, lang)}</td>
                   <td className="px-6 py-4 text-slate-300">{placeLabel(inst.city, inst.district, lang)}</td>
@@ -44,7 +43,7 @@ export default function InstitutionsView() {
                   <td className="px-6 py-4 text-slate-300">{inst.requestCount}</td>
                   <td className="px-6 py-4 text-slate-300">{inst.hireCount}</td>
                   <td className="px-6 py-4 text-slate-300">
-                    {inst.freeHireUsed ? (ar ? `مستخدم${inst.freeHireDate ? " · " + inst.freeHireDate.slice(0, 10) : ""}` : `Used${inst.freeHireDate ? " · " + inst.freeHireDate.slice(0, 10) : ""}`) : (ar ? "غير مستخدم" : "Not used")}
+                    {inst.freeHireUsed ? (ar ? `مستخدم${inst.freeHireDate ? " · " + formatDate(inst.freeHireDate, lang) : ""}` : `Used${inst.freeHireDate ? " · " + formatDate(inst.freeHireDate, lang) : ""}`) : (ar ? "غير مستخدم" : "Not used")}
                   </td>
                 </tr>
               ))}

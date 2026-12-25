@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { listReviews, setReviewStatus } from "@/features/reviews/server/reviews.queries";
+import { deleteReview, listReviews, setReviewStatus } from "@/features/reviews/server/reviews.queries";
 
 export async function GET(req: Request) {
   const status = new URL(req.url).searchParams.get("status") ?? undefined;
@@ -11,6 +11,13 @@ const patchSchema = z.object({
   id: z.string().min(1),
   status: z.enum(["pending", "approved", "rejected"]),
 });
+
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ message: "id is required" }, { status: 400 });
+  await deleteReview(id);
+  return NextResponse.json({ ok: true });
+}
 
 export async function PATCH(req: Request) {
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
