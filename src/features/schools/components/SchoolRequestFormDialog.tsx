@@ -34,11 +34,14 @@ const EMPTY_FORM = {
   subjects: [] as string[],
   subjectOther: "",
   level: "",
+  description: "",
+  requirements: "",
+  workingHours: "",
+  startDate: "",
   educationStage: [] as string[],
   location: "",
   salaryMin: "",
   salaryMax: "",
-  requirements: "",
 };
 
 type Form = typeof EMPTY_FORM;
@@ -70,11 +73,14 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
         subjects: decodeSubjects(vacancy.subject),
         subjectOther: "",
         level: vacancy.level ?? "",
+        description: (vacancy as any).description ?? "",
+        requirements: (vacancy as any).requirements ?? "",
+        workingHours: (vacancy as any).workingHours ?? "",
+        startDate: (vacancy as any).startDate ? new Date((vacancy as any).startDate).toISOString().slice(0, 10) : "",
         educationStage: decodeStages(vacancy.educationStage),
         location: vacancy.location,
         salaryMin: vacancy.salaryMin ? String(vacancy.salaryMin) : "",
         salaryMax: vacancy.salaryMax ? String(vacancy.salaryMax) : "",
-        requirements: vacancy.requirements ?? "",
       });
     } else {
       setForm(EMPTY_FORM);
@@ -229,6 +235,21 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
                 aria-invalid={!!err("email")}
                 className={inputClass}
               />
+            </FormField>
+          </div>
+
+          <FormField label={c.description} htmlFor="request-description" error={err("description")}>
+            <textarea id="request-description" rows={3} value={form.description} onChange={(e) => update({ description: e.target.value })} className={`${inputClass} h-auto py-3`} />
+          </FormField>
+          <FormField label={c.requirements} htmlFor="request-requirements" error={err("requirements")}>
+            <textarea id="request-requirements" rows={3} value={form.requirements} onChange={(e) => update({ requirements: e.target.value })} className={`${inputClass} h-auto py-3`} />
+          </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={c.workingHours} htmlFor="request-workingHours" error={err("workingHours")}>
+              <input id="request-workingHours" value={form.workingHours} onChange={(e) => update({ workingHours: e.target.value })} className={inputClass} />
+            </FormField>
+            <FormField label={c.startDate} htmlFor="request-startDate" error={err("startDate")}>
+              <input id="request-startDate" type="date" value={form.startDate} onChange={(e) => update({ startDate: e.target.value })} className={inputClass} />
             </FormField>
           </div>
 

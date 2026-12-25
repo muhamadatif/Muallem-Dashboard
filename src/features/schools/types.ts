@@ -16,9 +16,12 @@ export type VacancyRecord = {
   subject: string;
   level: string | null;  educationStage: string;
   location: string;
+  description: string | null;
+  requirements: string | null;
+  workingHours: string | null;
+  startDate: string | null;
   salaryMin: number | null;
   salaryMax: number | null;
-  requirements: string | null;
   status: string;
   createdAt: string;
   school: {

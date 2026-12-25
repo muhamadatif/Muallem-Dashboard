@@ -87,9 +87,12 @@ export const listVacancies = async (filters: VacancyFilters): Promise<VacancyRec
       level: vacancy.level,
       educationStage: vacancy.educationStage,
       location: vacancy.location,
+      description: vacancy.description,
+      requirements: vacancy.requirements,
+      workingHours: vacancy.workingHours,
+      startDate: vacancy.startDate ? vacancy.startDate.toISOString() : null,
       salaryMin: vacancy.salaryMin,
       salaryMax: vacancy.salaryMax,
-      requirements: vacancy.requirements,
       status: vacancy.status,
       createdAt: vacancy.createdAt.toISOString(),
       school: {
@@ -148,9 +151,12 @@ export const updateVacancyRequest = async (id: string, input: SchoolRequestPaylo
       level: input.level || null,
       educationStage: encodeStages(input.educationStage),
       location: input.location,
+      description: input.description || null,
+      requirements: input.requirements || null,
+      workingHours: input.workingHours || null,
+      startDate: input.startDate ? new Date(input.startDate) : null,
       salaryMin: input.salaryMin,
       salaryMax: input.salaryMax,
-      requirements: input.requirements || null,
     },
   });
 };
@@ -170,9 +176,12 @@ export const createSchoolRequest = async (input: SchoolRequestPayload) => {
     level: input.level || null,
     educationStage: encodeStages(input.educationStage),
     location: input.location,
+    description: input.description || null,
+    requirements: input.requirements || null,
+    workingHours: input.workingHours || null,
+    startDate: input.startDate ? new Date(input.startDate) : null,
     salaryMin: input.salaryMin,
     salaryMax: input.salaryMax,
-    requirements: input.requirements || null,
     status: "Open",
   };
 

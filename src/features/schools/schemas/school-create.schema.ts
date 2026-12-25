@@ -17,11 +17,14 @@ export const schoolRequestSchema = z
     subjects: z.array(keyEnum(SUBJECT_KEYS)).min(1).max(SUBJECT_KEYS.length),
     subjectOther: z.string().trim().max(60).optional().default(""),
     level: z.string().trim().max(50),
+    description: z.string().trim().max(4000),
+    requirements: z.string().trim().max(1000),
+    workingHours: z.string().trim().max(120),
+    startDate: z.string().trim().max(40),
     educationStage: z.array(keyEnum(REQUEST_STAGE_KEYS)).min(1),
     location: z.string().trim().min(3).max(200),
     salaryMin: optionalInt(),
     salaryMax: optionalInt(),
-    requirements: z.string().trim().max(1000),
   })
   .superRefine((value, ctx) => {
     if (value.subjects.includes("other") && !value.subjectOther) {

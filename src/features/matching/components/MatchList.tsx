@@ -30,7 +30,7 @@ export default function MatchList({ matches, onStatusChange, disabled = false }:
             <p className="truncate text-xs text-slate-400">{formatSubjects(match.sublabel, lang)}</p>
           </div>
           <div className="flex items-center gap-2 sm:shrink-0">
-            <Badge tone="slate">{match.score}%</Badge>
+            {match.score > 0 && <Badge tone="slate">{match.score}%</Badge>}
             <div className="w-40">
               <SelectField
                 label={t.matches.status}
