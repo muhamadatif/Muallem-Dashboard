@@ -185,7 +185,7 @@ export default function ImportView() {
                   <tbody>
                     {result.preview.map((row) => (
                       <tr key={row.rowNumber} className="border-b border-white/5 text-slate-200">
-                        <td className="py-2 px-2 text-slate-400">{row.rowNumber}</td>
+                        <td className="py-2 px-2 text-slate-400">{row.n}</td>
                         <td className="py-2 px-2">{row.subject}</td>
                         <td className="py-2 px-2">{row.stage}</td>
                         <td className="py-2 px-2">{row.governorate}</td>

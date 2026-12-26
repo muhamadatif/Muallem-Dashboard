@@ -50,6 +50,7 @@ export type ImportStats = {
 
 export type ImportPreviewRow = {
   rowNumber: number;
+  n: string;
   subject: string;
   stage: string;
   governorate: string;

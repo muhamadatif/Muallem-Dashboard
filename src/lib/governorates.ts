@@ -305,3 +305,109 @@ export const getCityOptions = (governorateAr: string, lang: "ar" | "en"): Locali
   if (!cities) return [];
   return [...cities, OTHER_CITY].map((c) => ({ value: c.ar, label: lang === "ar" ? c.ar : c.en }));
 };
+
+/** Strip tashkeel/tatweel and unify Arabic letter forms before comparison (shared by importer + form). */
+export const normalizeArabic = (value: string): string =>
+  value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[\s\-_]+/g, " ")
+    .trim();
+
+const cleanCityText = (value: string): string => value.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Common free-text aliases for canonical city names. Keys are canonical `ar` city labels;
+ * values are extra normalized spellings (Arabic or Latin) that should resolve to that city.
+ * Shared by the bulk importer and any free-text city entry so the mapping cannot drift.
+ */
+const CITY_ALIASES: Record<string, string[]> = {
+  "وسط البلد": ["وسط البلد", "downtown", "city center", "cairo downtown", "cairo", "القاهرة", "وسط", "city centre"],
+  "جاردن سيتي": ["جاردن سيتي", "garden city"],
+  "الزمالك": ["الزمالك", "zamalek"],
+  "المنيل": ["المنيل", "el manial", "manial"],
+  "الفسطاط": ["الفسطاط", "el fustat", "fustat"],
+  "مصر القديمة": ["مصر القديمة", "old cairo", "old city"],
+  "المقطم": ["المقطم", "mokattam", "muqattam"],
+  "العباسية": ["العباسية", "abbasiya", "abasiya"],
+  "عين شمس": ["عين شمس", "ain shams"],
+  "شبرا": ["شبرا", "shubra", "shobra"],
+  "النزهة": ["النزهة", "el nozha", "nozha"],
+  "مصر الجديدة": ["مصر الجديدة", "heliopolis", "new cairo east", "misr el gedida"],
+  "النزهة الجديدة": ["النزهة الجديدة", "new nozha"],
+  "مدينة نصر": ["مدينة نصر", "nasr city", "medinat nasr", "nasr"],
+  "البساتين": ["البساتين", "el basatin", "basatin"],
+  "المعادي": ["المعادي", "maadi", "new maadi", "المعادي الجديدة", "zahraa el maadi", "زهراء المعادي"],
+  "طرة": ["طرة", "tora"],
+  "حلوان": ["حلوان", "helwan", "new helwan", "حلوان الجديدة"],
+  "الرحاب": ["الرحاب", "el rehab", "rehab"],
+  "مدينتي": ["مدينتي", "madinaty"],
+  "التجمع الخامس": ["التجمع الخامس", "fifth settlement", "5th settlement", "tagamoa", "tagamoo", "tagamo3", "new cairo", "القاهرة الجديدة", "newcairo"],
+  "الشروق": ["الشروق", "shorouk", "shourouk", "el shorouk", "el shourouk", "shorouq", "el shourouk city", "shourouk city", "مدينة الشروق", "shorouk city"],
+  "مدينة بدر": ["مدينة بدر", "badr city", "badr"],
+  "العاصمة الإدارية الجديدة": ["العاصمة الإدارية الجديدة", "new administrative capital", "administrative capital", "nac"],
+  "6 أكتوبر": ["6 أكتوبر", "6th of october", "sixth of october", "october city", "6 october"],
+  "الشيخ زايد": ["الشيخ زايد", "sheikh zayed", "zayed"],
+  "الهرم": ["الهرم", "haram", "pyramids"],
+  "العجوزة": ["العجوزة", "agouza"],
+  "إمبابة": ["إمبابة", "imbaba"],
+  "أوسيم": ["أوسيم", "ausim"],
+  "المريوطية": ["المريوطية", "al marioutiya", "marioutiya"],
+  "الدقي": ["الدقي", "dokki"],
+  "المهندسين": ["المهندسين", "mohandessin", "mohandiseen"],
+  "فيصل": ["فيصل", "faisal"],
+};
+
+export type CityMatch = { city: string; area: string; address: string };
+
+/**
+ * Shared mapping from a free-text area to one of the canonical city options already used by
+ * the manual vacancy form (dropdown). Falls back to "أخرى" with the original text preserved
+ * in `address` when nothing matches, so information is never lost.
+ */
+export const normalizeCityArea = (governorateAr: string, raw: string): CityMatch => {
+  const area = cleanCityText(raw);
+  const norm = normalizeArabic(area);
+  const cities = citiesByGovernorate[governorateAr] ?? [];
+
+  let match: { ar: string; en: string } | undefined;
+
+  // 1. exact normalized match on Arabic or English label
+  match = cities.find((c) => normalizeArabic(c.ar) === norm || normalizeArabic(c.en) === norm);
+
+  // 2. alias match
+  if (!match) {
+    for (const c of cities) {
+      const aliases = [
+        normalizeArabic(c.ar),
+        normalizeArabic(c.en),
+        ...(CITY_ALIASES[c.ar] ?? []).map(normalizeArabic),
+      ];
+      if (aliases.includes(norm)) {
+        match = c;
+        break;
+      }
+    }
+  }
+
+  // 3. substring / contains fallback (handles "el shourouk city" -> "Shorouk")
+  if (!match && norm) {
+    for (const c of cities) {
+      const arN = normalizeArabic(c.ar);
+      const enN = normalizeArabic(c.en);
+      if (norm.includes(arN) || norm.includes(enN) || arN.includes(norm) || enN.includes(norm)) {
+        match = c;
+        break;
+      }
+    }
+  }
+
+  if (match) {
+    return { city: match.ar, area: match.ar, address: `${governorateAr}، ${match.ar}` };
+  }
+  return { city: "أخرى", area: area || "أخرى", address: area || `${governorateAr}، أخرى` };
+};

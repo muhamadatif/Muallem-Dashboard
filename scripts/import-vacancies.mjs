@@ -68,6 +68,6 @@ if ("publicJobsCount" in result) console.log(`Public /jobs now: ${result.publicJ
 console.log("\nFirst 20 planned rows:");
 for (const row of result.preview) {
   console.log(
-    `  #${row.rowNumber} | ${row.subject} | ${row.stage} | ${row.governorate} | ${row.city} | ${row.institution} | ${row.salary} | ${row.posted}`,
+    `  #${row.n} | ${row.subject} | ${row.stage} | ${row.governorate} | ${row.city} | ${row.institution} | ${row.salary} | ${row.posted}`,
   );
 }

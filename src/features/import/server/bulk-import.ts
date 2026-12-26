@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { citiesByGovernorate, governoratesAr, governoratesEn } from "@/lib/governorates";
+import { citiesByGovernorate, governoratesAr, governoratesEn, normalizeArabic, normalizeCityArea } from "@/lib/governorates";
+export { normalizeArabic };
 import { decodeStages, encodeStages, formatStages, REQUEST_STAGES } from "@/lib/stages";
 import { decodeSubjects, encodeSubjects, normalizeText, subjectLabel, SUBJECTS } from "@/lib/subjects";
 import {
@@ -42,18 +43,6 @@ type PreparedEntry = {
   };
   preview: ImportPreviewRow;
 };
-
-/** Strip tashkeel/tatweel and unify Arabic letter forms before comparison. */
-export const normalizeArabic = (value: string): string =>
-  value
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/[\s\-_]+/g, " ")
-    .trim();
 
 const clean = (value?: string): string => (value ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -151,15 +140,7 @@ const normalizeGovernorate = (raw: string): string | null => {
   return null;
 };
 
-const normalizeCity = (governorate: string, raw: string): { city: string; area: string; address: string } => {
-  const area = clean(raw);
-  const norm = normalizeArabic(area);
-  const match = (citiesByGovernorate[governorate] ?? []).find(
-    (c) => normalizeArabic(c.ar) === norm || normalizeArabic(c.en) === norm,
-  );
-  if (match) return { city: match.ar, area: match.ar, address: `${governorate}، ${match.ar}` };
-  return { city: "أخرى", area: area || "أخرى", address: area || `${governorate}، أخرى` };
-};
+// City mapping now lives in @/lib/governorates (shared with the manual vacancy form).
 
 const mapSubject = (raw: string, role: string): { encoded: string; labelAr: string; signature: string } => {
   const subjectRaw = clean(raw) || clean(role);
@@ -343,7 +324,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
       continue;
     }
 
-    const { city, area, address } = normalizeCity(governorate, row.city_area);
+    const { city, area, address } = normalizeCityArea(governorate, row.city_area);
     const sensitive = [normInstitution, normalizeArabic(clean(row.source)), normalizeArabic(clean(row.source_url))].filter(
       (token) => token.length >= 3,
     );
@@ -383,6 +364,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
       },
       preview: {
         rowNumber,
+        n: clean(row.n) || String(rowNumber),
         subject: subjectText,
         stage: stageText,
         governorate,
