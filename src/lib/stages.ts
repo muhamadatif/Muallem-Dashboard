@@ -22,11 +22,15 @@ const isStageKey = (key: string) => REQUEST_STAGE_KEYS.includes(key);
 
 /** Store stage keys as delimited tokens (`|primary|prep|`), so `contains("|primary|")` matches exactly. */
 export const encodeStages = (keys: string[]): string => {
-  const unique = [...new Set(keys.filter(isStageKey))];
+  const valid = keys.filter(isStageKey);
+  const unique = [...new Set(valid)];
   const exclusive = unique.find((key) => EXCLUSIVE_KEYS.includes(key));
   const chosen = exclusive ? [exclusive] : unique;
   const ordered = REQUEST_STAGE_KEYS.filter((key) => chosen.includes(key));
-  return ordered.length ? `${DELIMITER}${ordered.join(DELIMITER)}${DELIMITER}` : "";
+  if (ordered.length === 0) {
+    return `${DELIMITER}unspecified${DELIMITER}`;
+  }
+  return `${DELIMITER}${ordered.join(DELIMITER)}${DELIMITER}`;
 };
 
 /** Decode stored stages. Older single-value rows ("Secondary", "ثانوي") are resolved by label. */

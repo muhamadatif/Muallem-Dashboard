@@ -155,12 +155,19 @@ const DELIMITER = "|";
  * When "other" is chosen, the typed role is stored as a `custom:` token in place of the key.
  */
 export const encodeSubjects = (keys: string[], customLabel?: string | null): string => {
+  const customTokens = [...new Set(keys.filter((key) => key.startsWith(CUSTOM_SUBJECT_PREFIX)))];
   const unique = [...new Set(keys.filter(isValidSubjectKey))].sort(
     (a, b) => SUBJECT_KEYS.indexOf(a) - SUBJECT_KEYS.indexOf(b),
   );
   const custom = customLabel?.replace(/[|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
   const tokens = unique.filter((key) => !(custom && key === "other"));
-  if (custom) tokens.push(`${CUSTOM_SUBJECT_PREFIX}${custom}`);
+  if (custom) {
+    const token = `${CUSTOM_SUBJECT_PREFIX}${custom}`;
+    if (!tokens.includes(token)) tokens.push(token);
+  }
+  for (const token of customTokens) {
+    if (!tokens.includes(token)) tokens.push(token);
+  }
   return tokens.length ? `${DELIMITER}${tokens.join(DELIMITER)}${DELIMITER}` : "";
 };
 

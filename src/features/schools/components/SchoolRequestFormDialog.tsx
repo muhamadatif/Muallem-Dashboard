@@ -8,9 +8,10 @@ import FormField, { inputClass } from "@/components/ui/FormField";
 import MultiSelect from "@/components/ui/MultiSelect";
 import SelectField from "@/components/ui/SelectField";
 import { useLang } from "@/lib/i18n";
+import { useRouter } from "next/navigation";
 import { cityOptions, governorateOptions, optionKey, schoolTypeOptions } from "@/lib/options";
 import { issuesToFieldErrors } from "@/lib/form-errors";
-import { REQUEST_STAGES, selectStages } from "@/lib/stages";
+import { REQUEST_STAGES, REQUEST_STAGE_KEYS, selectStages } from "@/lib/stages";
 import { subjectOptions } from "@/lib/subjects";
 import { useCreateSchoolRequest } from "../hooks/useCreateSchoolRequest";
 import { useUpdateSchoolRequest } from "../hooks/useUpdateSchoolRequest";
@@ -48,6 +49,7 @@ type Form = typeof EMPTY_FORM;
 
 export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMode = false }: Props) {
   const { t, lang } = useLang();
+  const router = useRouter();
   const c = t.create;
   const f = t.filters;
   const [form, setForm] = useState<Form>(EMPTY_FORM);
@@ -71,7 +73,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
         phone: vacancy.school.phone,
         email: vacancy.school.email ?? "",
         subjects: decodeSubjects(vacancy.subject),
-        subjectOther: "",
+        subjectOther: decodeSubjects(vacancy.subject).find((k) => k.startsWith("custom:"))?.slice("custom:".length) ?? "",
         level: vacancy.level ?? "",
         description: (vacancy as any).description ?? "",
         requirements: (vacancy as any).requirements ?? "",
@@ -116,7 +118,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
     setServerError("");
     if (isEdit && vacancy) {
       updateMut.mutate({ id: vacancy.id, payload: parsed.data }, {
-        onSuccess: () => { setForm(EMPTY_FORM); onClose(); },
+        onSuccess: () => { setForm(EMPTY_FORM); if (pageMode) router.push(`/schools/${vacancy.id}`); else onClose(); },
         onError: () => setServerError(c.failed),
       });
     } else {
@@ -258,7 +260,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
               id="request-subjects"
               value={form.subjects}
               onChange={(subjects) => update({ subjects })}
-              options={subjectOptions(lang)}
+              options={[...subjectOptions(lang), ...form.subjects.filter((s) => s.startsWith("custom:")).map((s) => ({ value: s, label: s.slice("custom:".length) }))]}
               placeholder={c.subjectsPlaceholder}
               searchPlaceholder={c.searchSubjects}
               clearLabel={c.clear}
@@ -286,7 +288,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
                 id="request-stages"
                 value={form.educationStage}
                 onChange={(next) => update({ educationStage: selectStages(form.educationStage, next) })}
-                options={REQUEST_STAGES.map((s) => ({ value: s.key, label: lang === "ar" ? s.ar : s.en }))}
+                options={[...REQUEST_STAGES.map((s) => ({ value: s.key, label: lang === "ar" ? s.ar : s.en })), ...form.educationStage.filter((s) => !REQUEST_STAGE_KEYS.includes(s)).map((s) => ({ value: s, label: s }))]}
                 placeholder={c.pick}
                 searchPlaceholder={c.searchStages}
                 clearLabel={c.clear}

@@ -146,19 +146,27 @@ export const updateVacancyRequest = async (id: string, input: SchoolRequestPaylo
       email: input.email || null,
     },
   });
+  const nextSubject =
+    input.subjects && input.subjects.length > 0
+      ? encodeSubjects(input.subjects, input.subjects.includes("other") ? input.subjectOther : null)
+      : vacancy.subject;
+  const nextStage =
+    input.educationStage && input.educationStage.length > 0
+      ? encodeStages(input.educationStage)
+      : vacancy.educationStage;
   return prisma.vacancy.update({
     where: { id },
     data: {
-      subject: encodeSubjects(input.subjects, input.subjects.includes("other") ? input.subjectOther : null),
-      level: input.level || null,
-      educationStage: encodeStages(input.educationStage),
-      location: input.location,
-      description: input.description || null,
-      requirements: input.requirements || null,
-      workingHours: input.workingHours || null,
-      startDate: input.startDate ? new Date(input.startDate) : null,
-      salaryMin: input.salaryMin,
-      salaryMax: input.salaryMax,
+      subject: nextSubject,
+      level: input.level || vacancy.level,
+      educationStage: nextStage,
+      location: input.location || vacancy.location,
+      description: input.description || vacancy.description,
+      requirements: input.requirements || vacancy.requirements,
+      workingHours: input.workingHours || vacancy.workingHours,
+      startDate: input.startDate ? new Date(input.startDate) : vacancy.startDate,
+      salaryMin: input.salaryMin ?? vacancy.salaryMin,
+      salaryMax: input.salaryMax ?? vacancy.salaryMax,
     },
   });
 };
