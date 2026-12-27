@@ -61,7 +61,7 @@ export default function TeachersTable({ teachers, onToggleVerified, verifyingId 
                 </td>
                 <td className="px-6 py-4">
                   <p className="text-slate-300">{teacher.phone}</p>
-                  {teacher.email && <p className="text-xs text-slate-400">{teacher.email}</p>}
+                  {teacher.email && <p className="break-all text-xs text-slate-400">{teacher.email}</p>}
                 </td>
                 <td className="px-6 py-4">
                   <p className="text-slate-200">{localName(teacher.city, lang)}</p>

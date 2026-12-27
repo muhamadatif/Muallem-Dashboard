@@ -61,7 +61,7 @@ export default function TeachersView() {
       />
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-400">{ar ? `${records.length} نتيجة` : `${records.length} result${records.length === 1 ? "" : "s"}`}</p>
+        <p className="text-sm text-slate-400">{teachers.isPending ? (ar ? "جارٍ التحميل…" : "Loading…") : (ar ? `${records.length} نتيجة` : `${records.length} result${records.length === 1 ? "" : "s"}`)}</p>
         <ViewToggle mode={view} onChange={setView} />
       </div>
 
