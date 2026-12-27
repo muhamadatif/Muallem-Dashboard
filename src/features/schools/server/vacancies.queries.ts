@@ -114,6 +114,7 @@ export const listVacancies = async (filters: VacancyFilters): Promise<VacancyRec
         score: m.score,
         label: m.teacher.fullName,
         sublabel: m.teacher.subjects,
+        stage: vacancy.educationStage,
         vacancyId: vacancy.id,
         city: vacancy.school.city,
         district: vacancy.school.district,

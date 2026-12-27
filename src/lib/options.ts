@@ -19,9 +19,11 @@ export const AVAILABILITY: Option[] = [
 ];
 
 export const SCHOOL_TYPES: Option[] = [
-  { key: "private", ar: "مدرسة خاصة", en: "Private School", aliases: ["Private School"] },
+  { key: "international", ar: "دولية", en: "International School", aliases: ["مدرسة دولية", "International", "International School"] },
+  { key: "language", ar: "لغات", en: "Language School", aliases: ["مدرسة لغات", "Language", "Language School"] },
+  { key: "private", ar: "خاصة", en: "Private School", aliases: ["مدرسة خاصة", "Private", "Private School"] },
+  { key: "nursery", ar: "حضانة", en: "Nursery", aliases: ["Preschool", "Nursery School"] },
   { key: "college", ar: "كلية", en: "College" },
-  { key: "nursery", ar: "حضانة", en: "Nursery" },
   { key: "public", ar: "مدرسة حكومية", en: "Public School" },
   { key: "other", ar: "أخرى", en: "Other" },
 ];

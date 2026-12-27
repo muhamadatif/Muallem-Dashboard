@@ -61,6 +61,8 @@ console.log(commit ? "=== COMMIT ===" : "=== DRY RUN ===");
 console.log(`Rows: ${result.stats.totalRows}`);
 console.log(`Would create / Created: ${result.stats.created}`);
 console.log(`Skipped rows: ${result.stats.skippedTotal}`);
+console.log(`Rows without phone: ${result.stats.withoutPhone}`);
+console.log(`New subjects: ${result.stats.newSubjects}`);
 for (const [reason, count] of Object.entries(result.stats.byReason)) {
   if (count > 0) console.log(`  ${IMPORT_SKIP_LABELS_AR[reason]}: ${count}`);
 }
@@ -68,6 +70,6 @@ if ("publicJobsCount" in result) console.log(`Public /jobs now: ${result.publicJ
 console.log("\nFirst 20 planned rows:");
 for (const row of result.preview) {
   console.log(
-    `  #${row.n} | ${row.subject} | ${row.stage} | ${row.governorate} | ${row.city} | ${row.institution} | ${row.salary} | ${row.posted}`,
+    `  #${row.n} | ${row.subject}${row.newSubject ? " [مادة جديدة]" : ""} | ${row.stage} | ${row.governorate} | ${row.city} | ${row.type} | ${row.institution} | ${row.salary} | ${row.posted}`,
   );
 }

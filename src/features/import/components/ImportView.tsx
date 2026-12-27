@@ -79,8 +79,8 @@ export default function ImportView() {
         />
         <p className="mt-3 text-xs leading-6 text-slate-400">
           {ar
-            ? "الأعمدة المتوقعة: n, role, subject_ar, stage_ar, governorate_ar, city_area, salary, posted, source, source_url, school_internal, status, phone, phone_source"
-            : "Expected columns: n, role, subject_ar, stage_ar, governorate_ar, city_area, salary, posted, source, source_url, school_internal, status, phone, phone_source"}
+            ? "الأعمدة المتوقعة: n, role, subject_ar, stage_ar, governorate_ar, city_area, salary, posted, source, source_url, school_internal, status, phone, phone_source, type (اختياري: دولية / لغات / خاصة / حضانة)"
+            : "Expected columns: n, role, subject_ar, stage_ar, governorate_ar, city_area, salary, posted, source, source_url, school_internal, status, phone, phone_source, type (optional: international / language / private / nursery)"}
         </p>
 
         {busy && (
@@ -126,7 +126,7 @@ export default function ImportView() {
 
       {result && (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <GlassCard className="p-5">
               <p className="text-xs text-slate-400">{ar ? "إجمالي الصفوف" : "Total rows"}</p>
               <p className="mt-1 text-2xl font-bold text-white">{result.stats.totalRows}</p>
@@ -138,6 +138,14 @@ export default function ImportView() {
             <GlassCard className="p-5">
               <p className="text-xs text-slate-400">{ar ? "صفوف مستبعدة" : "Skipped rows"}</p>
               <p className="mt-1 text-2xl font-bold text-amber-300">{result.stats.skippedTotal}</p>
+            </GlassCard>
+            <GlassCard className="p-5">
+              <p className="text-xs text-slate-400">{ar ? "صفوف من غير تليفون" : "Rows without phone"}</p>
+              <p className="mt-1 text-2xl font-bold text-sky-300">{result.stats.withoutPhone}</p>
+            </GlassCard>
+            <GlassCard className="p-5">
+              <p className="text-xs text-slate-400">{ar ? "مواد جديدة" : "New subjects"}</p>
+              <p className="mt-1 text-2xl font-bold text-violet-300">{result.stats.newSubjects}</p>
             </GlassCard>
           </div>
 
@@ -169,7 +177,7 @@ export default function ImportView() {
               <p className="mt-3 text-sm text-slate-400">{ar ? "لا توجد صفوف للإضافة." : "No rows to create."}</p>
             ) : (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[760px] text-start text-sm">
+                <table className="w-full min-w-[900px] text-start text-sm">
                   <thead>
                     <tr className="border-b border-white/10 text-xs text-slate-400">
                       <th className="py-2 px-2 text-start">#</th>
@@ -177,6 +185,7 @@ export default function ImportView() {
                       <th className="py-2 px-2 text-start">{ar ? "المرحلة" : "Stage"}</th>
                       <th className="py-2 px-2 text-start">{ar ? "المحافظة" : "Governorate"}</th>
                       <th className="py-2 px-2 text-start">{ar ? "المنطقة" : "City / area"}</th>
+                      <th className="py-2 px-2 text-start">{ar ? "نوع المؤسسة" : "Institution type"}</th>
                       <th className="py-2 px-2 text-start">{ar ? "المؤسسة (داخلي)" : "Institution (internal)"}</th>
                       <th className="py-2 px-2 text-start">{ar ? "الراتب" : "Salary"}</th>
                       <th className="py-2 px-2 text-start">{ar ? "تاريخ النشر" : "Posted"}</th>
@@ -186,10 +195,23 @@ export default function ImportView() {
                     {result.preview.map((row) => (
                       <tr key={row.rowNumber} className="border-b border-white/5 text-slate-200">
                         <td className="py-2 px-2 text-slate-400">{row.n}</td>
-                        <td className="py-2 px-2">{row.subject}</td>
+                        <td className="py-2 px-2">
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            {row.subject}
+                            {row.newSubject && (
+                              <span
+                                title={row.subjectRaw}
+                                className="rounded-full bg-violet-400/15 px-2 py-0.5 text-[11px] font-semibold text-violet-200"
+                              >
+                                {ar ? "مادة جديدة" : "New subject"}
+                              </span>
+                            )}
+                          </span>
+                        </td>
                         <td className="py-2 px-2">{row.stage}</td>
                         <td className="py-2 px-2">{row.governorate}</td>
                         <td className="py-2 px-2">{row.city}</td>
+                        <td className="py-2 px-2">{row.type}</td>
                         <td className="py-2 px-2">{row.institution}</td>
                         <td className="py-2 px-2">{row.salary}</td>
                         <td className="py-2 px-2">{row.posted}</td>

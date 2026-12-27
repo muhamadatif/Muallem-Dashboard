@@ -4,6 +4,7 @@ import { del } from "@vercel/blob";
 import { AVAILABILITY, locationAliases, optionAliases, optionEnglish, STAGES } from "@/lib/options";
 import { encodeSubjects, subjectContains, subjectKeysForSearch } from "@/lib/subjects";
 import { MIN_MATCH_SCORE, scoreMatch } from "@/features/matching/utils/score";
+import { isTeacherMatchingVacancy } from "@/features/matching/utils/criteria";
 import type { MatchStatus } from "@/features/matching/types";
 import type { TeacherFilters, TeacherRecord } from "../types";
 import type { TeacherCreatePayload } from "../schemas/teacher-create.schema";
@@ -49,6 +50,9 @@ export const listTeachers = async (filters: TeacherFilters): Promise<TeacherReco
         score: scoreMatch(teacher, vacancy),
         label: vacancy.school.name,
         sublabel: vacancy.subject,
+        stage: vacancy.educationStage,
+        city: vacancy.school.city,
+        district: vacancy.school.district,
       }))
       .filter((candidate) => candidate.score >= MIN_MATCH_SCORE)
       .sort((a, b) => b.score - a.score)
@@ -76,6 +80,7 @@ export const listTeachers = async (filters: TeacherFilters): Promise<TeacherReco
         score: m.score,
         label: m.vacancy.school.name,
         sublabel: m.vacancy.subject,
+        stage: m.vacancy.educationStage,
         vacancyId: m.vacancy.id,
         city: m.vacancy.school.city,
         district: m.vacancy.school.district,
@@ -98,6 +103,24 @@ export const getTeacher = (id: string) =>
 export const getTeacherRecord = async (id: string): Promise<TeacherRecord | null> => {
   const teacher = await getTeacher(id);
   if (!teacher) return null;
+  const openVacancies = await prisma.vacancy.findMany({
+    where: { status: "Open" },
+    include: { school: true },
+  });
+  const matchedVacancyIds = new Set(teacher.matches.map((m) => m.vacancyId));
+  const suggestions = openVacancies
+    .filter((vacancy) => !matchedVacancyIds.has(vacancy.id))
+    .filter((vacancy) => isTeacherMatchingVacancy(teacher, vacancy))
+    .map((vacancy) => ({
+      id: vacancy.id,
+      score: scoreMatch(teacher, vacancy),
+      label: vacancy.school.name,
+      sublabel: vacancy.subject,
+      stage: vacancy.educationStage,
+      city: vacancy.school.city,
+      district: vacancy.school.district,
+    }))
+    .sort((a, b) => b.score - a.score);
   return {
     id: teacher.id,
     fullName: teacher.fullName,
@@ -120,12 +143,13 @@ export const getTeacherRecord = async (id: string): Promise<TeacherRecord | null
       score: m.score,
       label: m.vacancy.school.name,
       sublabel: m.vacancy.subject,
+      stage: m.vacancy.educationStage,
       vacancyId: m.vacancy.id,
       city: m.vacancy.school.city,
       district: m.vacancy.school.district,
       createdAt: m.createdAt.toISOString(),
     })),
-    suggestions: [],
+    suggestions,
   };
 };
 

@@ -7,6 +7,7 @@ export type MatchSummary = {
   score: number;
   label: string;
   sublabel: string;
+  stage: string;
   vacancyId: string;
   city: string;
   district: string | null;
@@ -18,6 +19,9 @@ export type MatchCandidate = {
   score: number;
   label: string;
   sublabel: string;
+  stage?: string;
+  city?: string;
+  district?: string | null;
 };
 
 export type MatchRecord = {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
+import { ChevronLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import FormField, { inputClass } from "@/components/ui/FormField";
@@ -360,7 +361,8 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <button type="button" onClick={handleClose} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-200 transition hover:text-white">
-          {lang === "ar" ? "→ رجوع" : "← Back"}
+          {lang === "ar" ? "رجوع" : "Back"}
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         </button>
         <h1 className="mb-6 text-2xl font-bold text-white">{isEdit ? (lang === "ar" ? "تعديل طلب" : "Edit request") : c.requestTitle}</h1>
         {formNode}

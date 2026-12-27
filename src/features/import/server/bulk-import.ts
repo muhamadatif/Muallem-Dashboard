@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { citiesByGovernorate, governoratesAr, governoratesEn, normalizeArabic, normalizeCityArea } from "@/lib/governorates";
 export { normalizeArabic };
+import { schoolTypeLabel } from "@/lib/format";
+import { optionEnglish, SCHOOL_TYPES } from "@/lib/options";
 import { decodeStages, encodeStages, formatStages, REQUEST_STAGES } from "@/lib/stages";
 import { decodeSubjects, encodeSubjects, normalizeText, subjectLabel, SUBJECTS } from "@/lib/subjects";
 import {
@@ -19,7 +21,7 @@ export type { ImportCommitResult, ImportDryRun, ImportPreviewRow, ImportSkipReas
 
 export const BULK_IMPORT_COLUMNS = [
   "n", "role", "subject_ar", "stage_ar", "governorate_ar", "city_area", "salary",
-  "posted", "source", "source_url", "school_internal", "status", "phone", "phone_source",
+  "posted", "source", "source_url", "school_internal", "status", "phone", "phone_source", "type",
 ] as const;
 
 type PreparedEntry = {
@@ -27,7 +29,9 @@ type PreparedEntry = {
   naturalKey: string;
   sourceUrl: string | null;
   existingSchoolId: string | null;
+  existingSchoolType: string | null;
   institutionName: string;
+  schoolType: string;
   governorate: string;
   city: string;
   phone: string;
@@ -106,6 +110,20 @@ for (const s of SUBJECTS) {
     SUBJECT_ALIASES.set(normalizeArabic(label), s.key);
   }
 }
+const SUBJECT_ALIAS_ENTRIES = [...SUBJECT_ALIASES.entries()].sort((a, b) => b[0].length - a[0].length);
+
+const findSubjectKey = (raw: string): string | null => {
+  const norm = normalizeArabic(raw);
+  if (!norm) return null;
+  const exact = SUBJECT_ALIASES.get(norm);
+  if (exact && exact !== "other") return exact;
+  for (const [alias, key] of SUBJECT_ALIAS_ENTRIES) {
+    if (key === "other" || alias.length < 3) continue;
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`(^|\\s)${escaped}($|\\s|$)`, "i").test(norm)) return key;
+  }
+  return null;
+};
 
 const STAGE_ALIASES = new Map<string, string>();
 for (const s of REQUEST_STAGES) {
@@ -140,16 +158,39 @@ const normalizeGovernorate = (raw: string): string | null => {
   return null;
 };
 
+const SCHOOL_TYPE_ALIASES = new Map<string, string>();
+for (const option of SCHOOL_TYPES) {
+  for (const label of [option.key, option.ar, option.en, ...(option.aliases ?? [])]) {
+    const norm = normalizeArabic(label);
+    if (norm && !SCHOOL_TYPE_ALIASES.has(norm)) SCHOOL_TYPE_ALIASES.set(norm, option.key);
+  }
+}
+
+const inferSchoolType = (name: string): string => {
+  const norm = normalizeArabic(name);
+  if (/حضان|nursery|preschool|kindergarten/.test(norm)) return "nursery";
+  if (/دولي|international|american|british|french|lyc[eé]|gems|cadmus|westview|westcliff|scholars|kenana|green valley|king.s school|royal/.test(norm)) return "international";
+  if (/لغات|language/.test(norm)) return "language";
+  return "private";
+};
+
+const mapSchoolType = (raw: string, institutionName: string): string => {
+  const key = SCHOOL_TYPE_ALIASES.get(normalizeArabic(raw)) ?? inferSchoolType(institutionName);
+  return optionEnglish(SCHOOL_TYPES, key);
+};
+
 // City mapping now lives in @/lib/governorates (shared with the manual vacancy form).
 
-const mapSubject = (raw: string, role: string): { encoded: string; labelAr: string; signature: string } => {
+const mapSubject = (raw: string, role: string): { encoded: string; labelAr: string; signature: string; isNew: boolean; rawText: string } => {
   const subjectRaw = clean(raw) || clean(role);
-  const key = SUBJECT_ALIASES.get(normalizeArabic(subjectRaw));
-  if (key && key !== "other") {
+  const key = findSubjectKey(subjectRaw);
+  if (key) {
     return {
       encoded: encodeSubjects([key]),
       labelAr: subjectLabel(key, "ar"),
       signature: key,
+      isNew: false,
+      rawText: subjectRaw,
     };
   }
   const custom = (subjectRaw || "أخرى").replace(/[|]/g, " ").slice(0, 60);
@@ -157,6 +198,8 @@ const mapSubject = (raw: string, role: string): { encoded: string; labelAr: stri
     encoded: encodeSubjects(["other"], custom),
     labelAr: custom,
     signature: `custom:${normalizeArabic(custom)}`,
+    isNew: Boolean(subjectRaw),
+    rawText: subjectRaw,
   };
 };
 
@@ -203,22 +246,28 @@ const parsePosted = (raw: string): Date => {
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 };
 
-const makeNaturalKey = (row: Record<string, string>, normInstitution: string, subjectSignature: string, stageSignature: string): string => {
+const makeNaturalKey = (row: Record<string, string>, normInstitution: string, subjectSignature: string, stageSignature: string, roleSignature: string): string => {
   const sourceUrl = clean(row.source_url);
   const posted = normalizeArabic(clean(row.posted));
   const basis = sourceUrl
-    ? `url:${normalizeText(sourceUrl)}|${normInstitution}|${subjectSignature}|${stageSignature}`
-    : `hash:${normInstitution}|${subjectSignature}|${stageSignature}|${posted}`;
+    ? `url:${normalizeText(sourceUrl)}|${normInstitution}|${subjectSignature}|${stageSignature}|${roleSignature}`
+    : `hash:${normInstitution}|${subjectSignature}|${stageSignature}|${roleSignature}|${posted}`;
   return createHash("sha256").update(basis).digest("hex");
 };
 
-const vacancySignature = (subject: string, educationStage: string): string => {
+const roleFromDescription = (description?: string | null): string => {
+  if (!description) return "";
+  const match = description.match(/^مطلوب\s+(.+?)\s+لتدريس/);
+  return match ? normalizeArabic(match[1]) : "";
+};
+
+const vacancySignature = (subject: string, educationStage: string, roleSignature = ""): string => {
   const subjectSig = decodeSubjects(subject)
     .map((key) => (key.startsWith("custom:") ? `custom:${normalizeArabic(key.slice("custom:".length))}` : key))
     .sort()
     .join(",");
   const stageSig = decodeStages(educationStage).sort().join(",");
-  return `${subjectSig}::${stageSig}`;
+  return `${subjectSig}::${stageSig}::${roleSignature}`;
 };
 
 const emptyReasons = (): Record<ImportSkipReason, number> => ({
@@ -245,22 +294,26 @@ export const prepareBulkImport = async (csvText: string): Promise<{
   assertHeaders(rows);
 
   const [schools, vacancies, imports] = await Promise.all([
-    prisma.school.findMany({ select: { id: true, name: true } }),
-    prisma.vacancy.findMany({ select: { schoolId: true, subject: true, educationStage: true } }),
+    prisma.school.findMany({ select: { id: true, name: true, type: true } }),
+    prisma.vacancy.findMany({ select: { schoolId: true, subject: true, educationStage: true, description: true } }),
     prisma.bulkImportRecord.findMany({ select: { naturalKey: true } }),
   ]);
 
   const schoolIdsByNormName = new Map<string, Set<string>>();
+  const schoolTypesById = new Map<string, string>();
   for (const school of schools) {
     const key = normalizeArabic(school.name);
     if (!schoolIdsByNormName.has(key)) schoolIdsByNormName.set(key, new Set());
     schoolIdsByNormName.get(key)!.add(school.id);
+    schoolTypesById.set(school.id, school.type);
   }
 
   const existingSignaturesBySchool = new Map<string, Set<string>>();
   for (const vacancy of vacancies) {
     if (!existingSignaturesBySchool.has(vacancy.schoolId)) existingSignaturesBySchool.set(vacancy.schoolId, new Set());
-    existingSignaturesBySchool.get(vacancy.schoolId)!.add(vacancySignature(vacancy.subject, vacancy.educationStage));
+    existingSignaturesBySchool
+      .get(vacancy.schoolId)!
+      .add(vacancySignature(vacancy.subject, vacancy.educationStage, roleFromDescription(vacancy.description)));
   }
 
   const importedKeys = new Set(imports.map((r) => r.naturalKey));
@@ -287,8 +340,8 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     if (!governorateRaw || normalizeArabic(governorateRaw) === "غير محدد") reasons.push("missing_governorate");
     else if (!governorate) reasons.push("invalid_governorate");
 
+    // Phone is optional: rows without a phone are imported and shown on public job cards.
     const phone = clean(row.phone);
-    if (!phone) reasons.push("missing_phone");
 
     if (reasons.length > 0 || !governorate) {
       for (const reason of reasons) byReason[reason]++;
@@ -298,32 +351,6 @@ export const prepareBulkImport = async (csvText: string): Promise<{
 
     const subject = mapSubject(row.subject_ar, row.role);
     const stage = mapStages(row.stage_ar);
-    const naturalKey = makeNaturalKey(row, normInstitution, subject.signature, stage.signature);
-
-    if (importedKeys.has(naturalKey) || seenNaturalKeys.has(naturalKey)) {
-      byReason.already_imported++;
-      skippedTotal++;
-      continue;
-    }
-    seenNaturalKeys.add(naturalKey);
-
-    const inFileKey = `${normInstitution}\u0000${normalizeArabic(clean(row.subject_ar))}\u0000${normalizeArabic(clean(row.stage_ar))}`;
-    if (seenInFileKeys.has(inFileKey)) {
-      byReason.duplicate_in_file++;
-      skippedTotal++;
-      continue;
-    }
-    seenInFileKeys.add(inFileKey);
-
-    const signature = vacancySignature(subject.encoded, stage.encoded);
-    const schoolIds = schoolIdsByNormName.get(normInstitution) ?? [];
-    const duplicateInDb = [...schoolIds].some((id) => existingSignaturesBySchool.get(id)?.has(signature));
-    if (duplicateInDb) {
-      byReason.duplicate_in_db++;
-      skippedTotal++;
-      continue;
-    }
-
     const { city, area, address } = normalizeCityArea(governorate, row.city_area);
     const sensitive = [normInstitution, normalizeArabic(clean(row.source)), normalizeArabic(clean(row.source_url))].filter(
       (token) => token.length >= 3,
@@ -335,20 +362,51 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     const subjectText = isSensitive(subject.labelAr) ? "أخرى" : subject.labelAr;
     const stageText = isSensitive(stage.labelAr) ? "غير محدد" : stage.labelAr;
     const areaText = isSensitive(area) ? "أخرى" : area;
+    const teacherNoun = role || `مدرّس ${subjectText}`;
+    const roleSignature = normalizeArabic(teacherNoun);
+    const schoolType = mapSchoolType(row.type ?? row.school_type ?? "", institutionName);
+
+    const naturalKey = makeNaturalKey(row, normInstitution, subject.signature, stage.signature, roleSignature);
+
+    if (importedKeys.has(naturalKey) || seenNaturalKeys.has(naturalKey)) {
+      byReason.already_imported++;
+      skippedTotal++;
+      continue;
+    }
+    seenNaturalKeys.add(naturalKey);
+
+    const inFileKey = `${normInstitution}\u0000${normalizeArabic(clean(row.subject_ar))}\u0000${normalizeArabic(clean(row.stage_ar))}\u0000${roleSignature}`;
+    if (seenInFileKeys.has(inFileKey)) {
+      byReason.duplicate_in_file++;
+      skippedTotal++;
+      continue;
+    }
+    seenInFileKeys.add(inFileKey);
+
+    const signature = vacancySignature(subject.encoded, stage.encoded, roleSignature);
+    const schoolIds = schoolIdsByNormName.get(normInstitution) ?? [];
+    const duplicateInDb = [...schoolIds].some((id) => existingSignaturesBySchool.get(id)?.has(signature));
+    if (duplicateInDb) {
+      byReason.duplicate_in_db++;
+      skippedTotal++;
+      continue;
+    }
+
     const salary = parseSalary(row.salary);
     const postedAt = parsePosted(row.posted);
     const sourceUrl = clean(row.source_url) || null;
-
-    const teacherNoun = role || `مدرّس ${subjectText}`;
     const stagePhrase = stageText !== "غير محدد" ? ` للمرحلة ${stageText}` : "";
     const description = `مطلوب ${teacherNoun} لتدريس ${subjectText}${stagePhrase} في ${areaText}، ${governorate}.`;
+    const existingSchoolId = schoolIds.values().next().value ?? null;
 
     const item: PreparedEntry = {
       rowNumber,
       naturalKey,
       sourceUrl,
-      existingSchoolId: schoolIds.values().next().value ?? null,
+      existingSchoolId,
+      existingSchoolType: existingSchoolId ? schoolTypesById.get(existingSchoolId) ?? null : null,
       institutionName,
+      schoolType,
       governorate,
       city,
       phone,
@@ -366,10 +424,13 @@ export const prepareBulkImport = async (csvText: string): Promise<{
         rowNumber,
         n: clean(row.n) || String(rowNumber),
         subject: subjectText,
+        subjectRaw: subject.rawText,
+        newSubject: subject.isNew,
         stage: stageText,
         governorate,
         city,
         institution: institutionName,
+        type: schoolTypeLabel(schoolType, "ar"),
         salary: salary !== null ? String(salary) : "قابل للتفاوض",
         posted: postedAt.toISOString().slice(0, 10),
       },
@@ -380,7 +441,14 @@ export const prepareBulkImport = async (csvText: string): Promise<{
   }
 
   return {
-    stats: { totalRows: rows.length, created: entries.length, skippedTotal, byReason },
+    stats: {
+      totalRows: rows.length,
+      created: entries.length,
+      skippedTotal,
+      withoutPhone: entries.filter((e) => !e.phone).length,
+      newSubjects: entries.filter((e) => e.preview.newSubject).length,
+      byReason,
+    },
     preview,
     entries,
   };
@@ -404,7 +472,7 @@ export const commitBulkImport = async (csvText: string): Promise<ImportCommitRes
       const school = await prisma.school.create({
         data: {
           name: entry.institutionName,
-          type: "Other",
+          type: entry.schoolType,
           applicantType: "institution",
           city: entry.governorate,
           district: entry.city,
@@ -415,6 +483,11 @@ export const commitBulkImport = async (csvText: string): Promise<ImportCommitRes
       });
       schoolId = school.id;
       createdSchoolIds.set(normInstitution, schoolId);
+    } else if (
+      (!entry.existingSchoolType || entry.existingSchoolType === "Other") &&
+      entry.schoolType !== "Other"
+    ) {
+      await prisma.school.update({ where: { id: schoolId }, data: { type: entry.schoolType } });
     }
 
     const vacancy = await prisma.vacancy.create({

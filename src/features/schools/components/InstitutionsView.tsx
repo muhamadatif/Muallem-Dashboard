@@ -16,7 +16,15 @@ export default function InstitutionsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-white">{ar ? "المؤسسات" : "Institutions"}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-white">{ar ? "المؤسسات" : "Institutions"}</h1>
+        <Link
+          href="/institutions/merge"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-teal-400/40 px-4 text-sm font-semibold text-teal-200 transition hover:bg-teal-400/10"
+        >
+          {ar ? "دمج المؤسسات المكررة" : "Merge duplicates"}
+        </Link>
+      </div>
       <GlassCard className="overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
+import { ChevronLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import FormField, { inputClass } from "@/components/ui/FormField";
@@ -15,6 +16,7 @@ import { useCreateTeacher } from "../hooks/useCreateTeacher";
 import { useUpdateTeacher } from "../hooks/useUpdateTeacher";
 import { teacherCreateSchema } from "../schemas/teacher-create.schema";
 import type { TeacherRecord } from "../types";
+import TeacherCvSection from "./TeacherCvSection";
 
 type Props = { open: boolean; onClose: () => void; teacher?: TeacherRecord | null; pageMode?: boolean };
 
@@ -55,6 +57,7 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
   const { t, lang } = useLang();
   const c = t.create;
   const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [cvUrl, setCvUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const create = useCreateTeacher();
@@ -65,6 +68,7 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
   useEffect(() => {
     if (open) {
       setForm(teacher ? teacherToForm(teacher) : EMPTY_FORM);
+      setCvUrl(teacher?.cvUrl ?? null);
       setErrors({});
       setServerError("");
     }
@@ -155,6 +159,13 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
             </FormField>
           </div>
 
+          {isEdit && teacher && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <h3 className="mb-3 text-sm font-semibold text-white">{lang === "ar" ? "السيرة الذاتية" : "CV"}</h3>
+              <TeacherCvSection teacherId={teacher.id} cvUrl={cvUrl} compact onUploaded={setCvUrl} />
+            </div>
+          )}
+
           {serverError && (
             <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{serverError}</p>
           )}
@@ -170,7 +181,8 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <button type="button" onClick={handleClose} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-200 transition hover:text-white">
-          {lang === "ar" ? "→ رجوع" : "← Back"}
+          {lang === "ar" ? "رجوع" : "Back"}
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         </button>
         <h1 className="mb-6 text-2xl font-bold text-white">{isEdit ? (lang === "ar" ? "تعديل مدرس" : "Edit teacher") : c.teacherTitle}</h1>
         {formNode}

@@ -22,7 +22,7 @@ export const MIN_MATCH_SCORE = 50;
 const splitSubjects = (value: string) =>
   value.split(/[,،]/).map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-const subjectMatches = (teacherSubjects: string, vacancySubject: string) => {
+export const subjectMatches = (teacherSubjects: string, vacancySubject: string) => {
   const teacherKeys = decodeSubjects(teacherSubjects);
   const vacancyKeys = decodeSubjects(vacancySubject);
   if (teacherKeys.length > 0 && vacancyKeys.length > 0) {

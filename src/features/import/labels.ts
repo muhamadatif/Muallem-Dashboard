@@ -27,7 +27,7 @@ export const IMPORT_SKIP_LABELS_AR: Record<ImportSkipReason, string> = {
   missing_phone: "رقم الهاتف فارغ",
   already_imported: "مستوردة من قبل (نفس الرابط أو البصمة)",
   duplicate_in_file: "مكررة داخل ملف CSV",
-  duplicate_in_db: "موجودة بالفعل في قاعدة البيانات (نفس المؤسسة + المادة + المرحلة)",
+  duplicate_in_db: "موجودة بالفعل في قاعدة البيانات (نفس المؤسسة + المادة + المرحلة + الدور)",
 };
 
 export const IMPORT_SKIP_LABELS_EN: Record<ImportSkipReason, string> = {
@@ -38,13 +38,15 @@ export const IMPORT_SKIP_LABELS_EN: Record<ImportSkipReason, string> = {
   missing_phone: "Empty phone number",
   already_imported: "Already imported (same source URL or row hash)",
   duplicate_in_file: "Duplicate within the CSV file",
-  duplicate_in_db: "Already in database (same institution + subject + stage)",
+  duplicate_in_db: "Already in database (same institution + subject + stage + role)",
 };
 
 export type ImportStats = {
   totalRows: number;
   created: number;
   skippedTotal: number;
+  withoutPhone: number;
+  newSubjects: number;
   byReason: Record<ImportSkipReason, number>;
 };
 
@@ -52,10 +54,13 @@ export type ImportPreviewRow = {
   rowNumber: number;
   n: string;
   subject: string;
+  subjectRaw: string;
+  newSubject: boolean;
   stage: string;
   governorate: string;
   city: string;
   institution: string;
+  type: string;
   salary: string;
   posted: string;
 };

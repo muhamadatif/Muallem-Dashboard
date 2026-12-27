@@ -30,7 +30,7 @@ function TeacherRow({ teacher, onRecommend, recommending }: { teacher: VacancyMa
           {formatSubjects(teacher.subjects, lang)} · {stageLabel(teacher.educationStage, lang)} · {teacher.yearsExperience} {ar ? "سنة" : "yrs"}
         </p>
         {teacher.cvUrl && (
-          <a href={teacher.cvUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-teal-200 hover:underline">
+          <a href={`/api/teachers/${teacher.id}/cv`} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-teal-200 hover:underline">
             {ar ? "عرض السيرة الذاتية" : "View CV"}
           </a>
         )}
