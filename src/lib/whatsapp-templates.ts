@@ -12,6 +12,7 @@ export type WhatsAppTemplate = {
   label_en: string;
   body_ar: string;
   body_en: string;
+  requires?: string[];
 };
 
 export type StoredWhatsAppTemplate = WhatsAppTemplate & {
@@ -38,6 +39,16 @@ export const ALLOWED_PLACEHOLDERS: Record<TemplateAudience, readonly string[]> =
 /** Test teacher record used for the live preview in the settings edit form. */
 export const PREVIEW_VALUES: WhatsAppPlaceholderValues = {
   teacher_name: "صلاح إبراهيم عطية موسي",
+  sender_name: "مُعلِّم",
+  school_name: "Mansoura College British School",
+  subject: "اللغة العربية",
+  stage: "ابتدائي",
+  area: "القاهرة - مدينة نصر",
+  vacancy_title: "اللغة العربية - ابتدائي",
+  count: 4,
+};
+
+export const PREVIEW_SCHOOL_VALUES: WhatsAppPlaceholderValues = {
   sender_name: "مُعلِّم",
   school_name: "Mansoura College British School",
   subject: "اللغة العربية",
@@ -124,6 +135,13 @@ export const DEFAULT_TEACHER_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. بتابع معاك بخصوص {subject}، ولو محتاج أي حاجة أنا تحت أمرك. بنتمنالك يوم سعيد بإذن الله.",
     body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. Following up with you about {subject}, and if you need anything at all, I'm at your service. Wishing you a lovely day, God willing.",
   },
+  {
+    id: "default-teacher-receipt",
+    label_ar: "تأكيد الاستلام",
+    label_en: "Receipt confirmation",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. وصلنا السيرة الذاتية والبيانات، شكرًا ليك على سرعة الرد. هنراجعها ونتابع معاك خطوة بخطوة، وهنوصل حضرتك بالمدرسة في أقرب وقت إن شاء الله. بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. We received your CV and details, thank you for your prompt response. We'll review them and follow up with you step by step, and connect you with the school as soon as possible, God willing. Wishing you a lovely day, God willing.",
+  },
 ];
 
 export const DEFAULT_SCHOOL_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
@@ -138,15 +156,16 @@ export const DEFAULT_SCHOOL_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     id: "default-school-chase",
     label_ar: "متابعة إعلان",
     label_en: "Job follow-up",
-    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، حابين نتطمن: إعلان وظيفة {subject} لسه مفتوح؟ عندنا مدرسين مناسبين ليه. بنتمنالكم يوم سعيد بإذن الله.",
-    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — just checking in: is the {subject} job posting still open? We have suitable teachers for it. Wishing you a lovely day, God willing.",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، حابين نتطمن: إعلان [[وظيفة {subject} ]]لسه مفتوح؟ عندنا مدرسين مناسبين ليه. بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — just checking in: is the job posting [[for {subject} ]]still open? We have suitable teachers for it. Wishing you a lovely day, God willing.",
+    requires: ["subject"],
   },
   {
     id: "default-school-propose",
     label_ar: "ترشيح مرشحين",
     label_en: "Propose candidates",
-    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، عندنا {count} مدرسين لمادة {subject} [[في {area}]]، تحبوا نبعتلكم ملفاتهم؟ بنتمنالكم يوم سعيد بإذن الله.",
-    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — we have {count} teachers for {subject} [[in {area}]], would you like us to send you their profiles? Wishing you a lovely day, God willing.",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، عندنا [[{count} ]]مدرسين[[ لمادة {subject}]] [[في {area}]]، تحبوا نبعتلكم ملفاتهم؟ بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — we have [[{count} ]]teachers[[ for {subject}]] [[in {area}]], would you like us to send you their profiles? Wishing you a lovely day, God willing.",
   },
   {
     id: "default-school-match",
@@ -154,6 +173,7 @@ export const DEFAULT_SCHOOL_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     label_en: "Match",
     body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، فيه مدرس مطابق لإعلان {vacancy_title}، تحبوا نبعتلكم ملفه؟ بنتمنالكم يوم سعيد بإذن الله.",
     body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — we have a teacher who matches your {vacancy_title} posting, would you like us to send you their profile? Wishing you a lovely day, God willing.",
+    requires: ["vacancy_title"],
   },
   {
     id: "default-school-confirm",

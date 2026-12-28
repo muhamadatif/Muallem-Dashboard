@@ -33,8 +33,25 @@ export default function WhatsAppTemplateMenu({ phone, audience, values }: Props)
   const { data: storedTemplates } = useWhatsAppTemplates();
   const defaults = audience === "teacher" ? DEFAULT_TEACHER_WHATSAPP_TEMPLATES : DEFAULT_SCHOOL_WHATSAPP_TEMPLATES;
   const templates = storedTemplates
-    ? storedTemplates.filter((item) => item.audience === audience && item.isActive)
-    : defaults;
+    ? storedTemplates.filter((item) => {
+        if (item.audience !== audience || !item.isActive) return false;
+        if (item.requires?.length) {
+          return item.requires.every((key) => {
+            const v = values[key];
+            return v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim().toLowerCase() !== "غير محدد";
+          });
+        }
+        return true;
+      })
+    : defaults.filter((item) => {
+        if (item.requires?.length) {
+          return item.requires.every((key) => {
+            const v = values[key];
+            return v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim().toLowerCase() !== "غير محدد";
+          });
+        }
+        return true;
+      });
 
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);

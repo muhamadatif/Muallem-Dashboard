@@ -139,6 +139,7 @@ model WhatsAppTemplate {
   bodyEn    String   @map("body_en")
   sortOrder Int      @default(0) @map("sort_order")
   isActive  Boolean  @default(true) @map("is_active")
+  requires  String[] @default([]) @map("requires")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([audience, sortOrder], map: "whatsapp_templates_audience_sort_idx")

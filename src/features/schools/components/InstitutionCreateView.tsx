@@ -96,7 +96,7 @@ export default function InstitutionCreateView() {
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="WhatsApp">
+            <FormField label="واتساب">
               <input className={inputClass} value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
             </FormField>
             <FormField label={ar ? "البريد" : "Email"}>

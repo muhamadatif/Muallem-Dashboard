@@ -130,7 +130,7 @@ export default function InstitutionDetailView() {
                 <Link href={`/requests/${r.id}`} className="text-sm text-teal-200 hover:underline">
                   {formatSubjects(r.subject, lang)} · {stageLabel(r.educationStage, lang)}
                 </Link>
-                <span className="text-xs text-slate-400">{r.status}</span>
+                <span className="text-xs text-slate-400">{r.status === "Open" ? t.open : t.closed}</span>
               </li>
             ))}
           </ul>

@@ -14,6 +14,7 @@ const templateSchema = z.object({
   label_en: z.string().trim().min(1).max(120),
   body_ar: z.string().trim().min(1).max(4000),
   body_en: z.string().trim().min(1).max(4000),
+  requires: z.array(z.string()).optional().default([]),
   isActive: z.boolean().optional().default(true),
 });
 

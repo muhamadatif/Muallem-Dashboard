@@ -7,6 +7,7 @@ import GlassCard from "@/components/ui/GlassCard";
 import { useLang } from "@/lib/i18n";
 import {
   ALLOWED_PLACEHOLDERS,
+  PREVIEW_SCHOOL_VALUES,
   PREVIEW_VALUES,
   renderWhatsAppTemplate,
   validateWhatsAppTemplate,
@@ -30,7 +31,7 @@ export default function WhatsAppMessagesSettings() {
   return <TemplatesEditor initial={data} />;
 }
 
-type Editing = { mode: "new" } | { mode: "edit"; id: string };
+type Editing = { mode: "new"; id: string } | { mode: "edit"; id: string };
 
 function TemplatesEditor({ initial }: { initial: StoredWhatsAppTemplate[] }) {
   const { t, lang } = useLang();
@@ -39,6 +40,7 @@ function TemplatesEditor({ initial }: { initial: StoredWhatsAppTemplate[] }) {
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<"saved" | "failed" | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StoredWhatsAppTemplate | null>(null);
 
   const save = useSaveWhatsAppTemplates();
   const reset = useResetWhatsAppTemplates();
@@ -68,34 +70,29 @@ function TemplatesEditor({ initial }: { initial: StoredWhatsAppTemplate[] }) {
 
   const add = () => {
     const id = `tpl-${typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Date.now()}`;
-    setDraft((prev) => [
-      ...prev,
-      {
-        id,
-        audience: tab,
-        sortOrder: prev.filter((x) => x.audience === tab).length + 1,
-        isActive: true,
-        label_ar: "رسالة جديدة",
-        label_en: "New message",
-        body_ar: tab === "teacher" ? "السلام عليكم أستاذ {teacher_name}، " : "السلام عليكم، ",
-        body_en: tab === "teacher" ? "Peace be upon you, Mr. {teacher_name}, " : "Peace be upon you, ",
-      },
-    ]);
-    setDirty(true);
     setNotice(null);
-    setEditing({ mode: "edit", id });
+    setEditing({ mode: "new", id });
   };
 
+  const hasInvalid = draft.some((item) => !item.label_ar.trim() || !item.label_en.trim() || !item.body_ar.trim() || !item.body_en.trim());
+
   const remove = (id: string) => {
-    if (!confirm(t.settings.deleteConfirm)) return;
+    const target = draft.find((item) => item.id === id);
+    if (target) setDeleteTarget(target);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
     setDraft((prev) =>
       prev
         .filter((item) => item.id !== id)
-        .map((item) => ({ ...item, sortOrder: item.sortOrder > 0 ? item.sortOrder - 1 : 0 })),
+        .map((item, i) => ({ ...item, sortOrder: i + 1 })),
     );
     setDirty(true);
     setNotice(null);
     if (editing?.mode === "edit" && editing.id === id) setEditing(null);
+    setDeleteTarget(null);
   };
 
   const onSave = () => {
@@ -125,6 +122,18 @@ function TemplatesEditor({ initial }: { initial: StoredWhatsAppTemplate[] }) {
   };
 
   const editingTemplate = editing?.mode === "edit" ? draft.find((x) => x.id === editing.id) : undefined;
+  const newTemplate = editing?.mode === "new"
+    ? {
+        id: editing.id,
+        audience: tab,
+        sortOrder: draft.filter((x) => x.audience === tab).length + 1,
+        isActive: true,
+        label_ar: "رسالة جديدة",
+        label_en: "New message",
+        body_ar: tab === "teacher" ? "السلام عليكم أستاذ {teacher_name}، " : "السلام عليكم، ",
+        body_en: tab === "teacher" ? "Peace be upon you, Mr. {teacher_name}, " : "Peace be upon you, ",
+      }
+    : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,7 +147,7 @@ function TemplatesEditor({ initial }: { initial: StoredWhatsAppTemplate[] }) {
             <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t.settings.reset}
           </Button>
-          <Button disabled={busy || !dirty} onClick={onSave}>
+          <Button disabled={busy || !dirty || hasInvalid} onClick={onSave}>
             <Save className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t.settings.save}
           </Button>
@@ -215,26 +224,32 @@ function TemplatesEditor({ initial }: { initial: StoredWhatsAppTemplate[] }) {
       {editing && (
         <TemplateForm
           audience={tab}
-          template={
-            editingTemplate ?? {
-              id: "",
-              audience: tab,
-              sortOrder: visible.length + 1,
-              isActive: true,
-              label_ar: "رسالة جديدة",
-              label_en: "New message",
-              body_ar: tab === "teacher" ? "السلام عليكم أستاذ {teacher_name}، " : "السلام عليكم، ",
-              body_en: tab === "teacher" ? "Peace be upon you, Mr. {teacher_name}, " : "Peace be upon you, ",
-            }
-          }
+          mode={editing.mode}
+          template={editingTemplate ?? newTemplate!}
           onApply={(updated) => {
-            setDraft((prev) => prev.some((x) => x.id === updated.id) ? prev.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)) : [...prev, updated]);
+            setDraft((prev) => {
+              if (editing?.mode === "new") return [...prev, updated];
+              return prev.some((x) => x.id === updated.id) ? prev.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)) : [...prev, updated];
+            });
             setDirty(true);
             setNotice(null);
             setEditing(null);
           }}
           onClose={() => setEditing(null)}
         />
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
+            <h2 className="text-lg font-bold text-white">{t.settings.deleteConfirm}</h2>
+            <p className="mt-2 text-sm text-slate-300">{deleteTarget.label_ar || deleteTarget.label_en}</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setDeleteTarget(null)}>{t.settings.cancel}</Button>
+              <Button variant="outline" className="border-rose-400/40 text-rose-200 hover:bg-rose-500/10" onClick={confirmDelete}>{t.settings.delete}</Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -270,12 +285,14 @@ function IconButton({
 function TemplateForm({
   audience,
   template,
+  mode,
   onApply,
   onClose,
 }: {
   audience: TemplateAudience;
   template: StoredWhatsAppTemplate;
-  onApply: (value: WhatsAppTemplate & { id: string; audience: TemplateAudience; sortOrder: number; isActive: boolean }) => void;
+  mode: "new" | "edit";
+  onApply: (value: WhatsAppTemplate & { id: string; audience: TemplateAudience; sortOrder: number; isActive: boolean; requires?: string[] }) => void;
   onClose: () => void;
 }) {
   const { t, lang } = useLang();
@@ -326,7 +343,8 @@ function TemplateForm({
     }, 0);
   };
 
-  const preview = renderWhatsAppTemplate({ id: template.id, label_ar: labelAr, label_en: labelEn, body_ar: bodyAr, body_en: bodyEn }, PREVIEW_VALUES, lang);
+  const previewValues = audience === "school" ? PREVIEW_SCHOOL_VALUES : PREVIEW_VALUES;
+  const preview = renderWhatsAppTemplate({ id: template.id, label_ar: labelAr, label_en: labelEn, body_ar: bodyAr, body_en: bodyEn }, previewValues, lang);
 
   return (
     <div
@@ -341,7 +359,7 @@ function TemplateForm({
         className="my-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-slate-900 p-4 shadow-2xl sm:p-6"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-white">{t.settings.editTemplate}</h2>
+          <h2 className="text-lg font-bold text-white">{mode === "new" ? t.settings.addTemplate : t.settings.editTemplate}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -421,7 +439,7 @@ function TemplateForm({
           {errorMessage && <p role="alert" className="text-sm font-medium text-rose-300">{errorMessage}</p>}
 
           <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
-            <p className="mb-1.5 text-xs font-semibold text-teal-200">{t.settings.preview}</p>
+            <p className="mb-1.5 text-xs font-semibold text-teal-200">{audience === "school" ? t.settings.previewSchool : t.settings.preview}</p>
             <p dir={lang === "ar" ? "rtl" : "ltr"} className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">{preview}</p>
           </div>
 
@@ -429,7 +447,7 @@ function TemplateForm({
             <Button variant="ghost" onClick={onClose}>{t.settings.cancel}</Button>
             <Button
               disabled={!!errorMessage || !labelAr.trim() || !labelEn.trim() || !bodyAr.trim() || !bodyEn.trim()}
-              onClick={() => onApply({ ...template, label_ar: labelAr.trim(), label_en: labelEn.trim(), body_ar: bodyAr.trim(), body_en: bodyEn.trim() })}
+              onClick={() => onApply({ ...template, label_ar: labelAr.trim(), label_en: labelEn.trim(), body_ar: bodyAr.trim(), body_en: bodyEn.trim(), requires: template.requires })}
             >
               {t.settings.apply}
             </Button>

@@ -11,6 +11,7 @@ type Row = {
   bodyAr: string;
   bodyEn: string;
   isActive: boolean;
+  requires: string[];
   updatedAt: Date;
 };
 
@@ -20,6 +21,7 @@ function toTemplate(row: Row): StoredWhatsAppTemplate {
     audience: row.audience === "school" ? "school" : "teacher",
     sortOrder: row.sortOrder,
     isActive: row.isActive,
+    requires: row.requires ?? [],
     updatedAt: row.updatedAt,
     label_ar: row.labelAr,
     label_en: row.labelEn,
@@ -45,6 +47,7 @@ async function replaceAll(items: StoredWhatsAppTemplate[]): Promise<StoredWhatsA
         audience: item.audience,
         sortOrder: item.audience === "teacher" ? index + 1 : index - teacherCount + 1,
         isActive: item.isActive,
+        requires: item.requires ?? [],
         labelAr: item.label_ar,
         labelEn: item.label_en,
         bodyAr: item.body_ar,
