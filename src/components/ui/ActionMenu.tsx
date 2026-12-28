@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { MoreVertical } from "lucide-react";
 
-export type ActionMenuItem = { label: string; onClick: () => void; tone?: "default" | "danger" };
+export type ActionMenuItem = {
+  label: string;
+  onClick?: () => void;
+  href?: string;
+  external?: boolean;
+  tone?: "default" | "danger";
+};
 
 type Props = { items: ActionMenuItem[]; label: string };
 
@@ -44,22 +50,37 @@ export default function ActionMenu({ items, label }: Props) {
           role="menu"
           className="absolute end-0 top-full z-30 mt-1 min-w-[140px] overflow-hidden rounded-xl border border-white/10 bg-slate-900/95 py-1 shadow-xl shadow-black/30 ring-1 ring-white/5 backdrop-blur-xl"
         >
-          {items.map((item, i) => (
-            <button
-              key={i}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                item.onClick();
-              }}
-              className={`flex w-full cursor-pointer items-center px-4 py-2 text-start text-sm transition hover:bg-white/10 ${
-                item.tone === "danger" ? "text-rose-300" : "text-slate-200"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          {items.map((item, i) => {
+            const className = `flex w-full cursor-pointer items-center px-4 py-2 text-start text-sm transition hover:bg-white/10 ${
+              item.tone === "danger" ? "text-rose-300" : "text-slate-200"
+            }`;
+            return item.href ? (
+              <a
+                key={i}
+                role="menuitem"
+                href={item.href}
+                target={item.external ? "_blank" : undefined}
+                rel={item.external ? "noreferrer" : undefined}
+                onClick={() => setOpen(false)}
+                className={className}
+              >
+                {item.label}
+              </a>
+            ) : (
+              <button
+                key={i}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick?.();
+                }}
+                className={className}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
