@@ -55,7 +55,7 @@ export default function InstitutionImportView() {
         <label className="block text-sm font-semibold text-white">{ar ? "ملف CSV" : "CSV file"}</label>
         <input type="file" accept=".csv,text/csv" onChange={(e) => onSelect(e.target.files?.[0] ?? null)} className="mt-3 block w-full cursor-pointer rounded-xl border border-white/15 bg-slate-900/60 p-3 text-sm text-slate-200 file:me-3 file:rounded-lg file:border-0 file:bg-teal-500/20 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-teal-200" />
         <p className="mt-3 text-xs leading-6 text-slate-400">
-          {ar ? "الأعمدة: name,type,stages,governorate,area,address,phone,phone2,whatsapp,email,website,source_url,notes. المراحل مفصولة بـ ; (nursery;primary;prep;secondary أو all)" : "Columns: name,type,stages,governorate,area,address,phone,phone2,whatsapp,email,website,source_url,notes. Stages separated by ; (nursery;primary;prep;secondary or all)"}
+          {ar ? "الأعمدة: name,type,stages,governorate,area,address,phone,phone2,whatsapp,email,website,source_url,notes. المراحل مفصولة بـ ; وتقبل: حضانة/ابتدائي/إعدادي/ثانوي أو nursery/primary/prep/secondary، و«جميع المراحل»/«كل المراحل»/all لجميع المراحل" : "Columns: name,type,stages,governorate,area,address,phone,phone2,whatsapp,email,website,source_url,notes. Stages separated by ; accepts Arabic or English labels, and 'all'/'جميع المراحل'/'كل المراحل' for all stages"}
         </p>
         {busy && <p className="mt-4 text-sm text-teal-300">{busy === "dry-run" ? (ar ? "جارٍ فحص الملف…" : "Analysing CSV…") : (ar ? "جارٍ الإضافة…" : "Importing…")}</p>}
         {error && <p className="mt-4 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}

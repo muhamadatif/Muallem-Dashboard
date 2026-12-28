@@ -19,27 +19,41 @@ const normalizeGov = (raw: string): string | null => {
   return null;
 };
 
-const mapStage = (token: string): string | null => {
-  const t = token.trim().toLowerCase();
-  if (!t) return null;
-  if (["nursery", "حضانة"].includes(t)) return "nursery";
-  if (["primary", "ابتدائي"].includes(t)) return "primary";
-  if (["prep", "preparatory", "إعدادي"].includes(t)) return "prep";
-  if (["secondary", "ثانوي"].includes(t)) return "secondary";
-  if (["all", "جميع", "جميع المراحل", "all stages"].includes(t)) return "all";
-  return null;
+const STAGE_ALIASES: Record<string, string> = {
+  nursery: "nursery",
+  "حضانة": "nursery",
+  primary: "primary",
+  "ابتدائي": "primary",
+  prep: "prep",
+  preparatory: "prep",
+  "إعدادي": "prep",
+  secondary: "secondary",
+  "ثانوي": "secondary",
+  all: "all",
+  "all stages": "all",
+  "جميع": "all",
+  "جميع المراحل": "all",
+  "كل": "all",
+  "كل المراحل": "all",
 };
 
-const parseStages = (raw: string): { stages: string[]; allStages: boolean } => {
+const mapStage = (token: string): string | null => {
+  const t = token.trim().toLowerCase().replace(/\s+/g, " ");
+  return STAGE_ALIASES[t] ?? null;
+};
+
+const parseStages = (raw: string): { stages: string[]; allStages: boolean; invalid: string[] } => {
   const tokens = raw.split(/[;،,]/).map((x) => x.trim()).filter(Boolean);
   const stages = new Set<string>();
   let allStages = false;
+  const invalid: string[] = [];
   for (const tok of tokens) {
     const k = mapStage(tok);
     if (k === "all") allStages = true;
     else if (k) stages.add(k);
+    else invalid.push(tok);
   }
-  return { stages: [...stages], allStages };
+  return { stages: [...stages], allStages, invalid };
 };
 
 export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportDryRun> => {
@@ -58,6 +72,12 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
     if (!name || !gov) {
       invalidCount++;
       preview.push({ rowNumber, name: name || "(empty)", governorate: govRaw, status: "invalid" });
+      continue;
+    }
+    const { invalid: invalidStages } = parseStages(clean(row.stages));
+    if (invalidStages.length > 0) {
+      invalidCount++;
+      preview.push({ rowNumber, name, governorate: gov, status: "invalid" });
       continue;
     }
     const key = `${normalizeArabic(name)}|${normalizeArabic(gov)}`;
@@ -82,9 +102,11 @@ export const commitSchoolImport = async (csvText: string): Promise<{ created: nu
     const name = clean(row.name);
     const gov = normalizeGov(clean(row.governorate));
     if (!name || !gov) continue;
+    const parsedStages = parseStages(clean(row.stages));
+    if (parsedStages.invalid.length > 0) continue;
     const key = `${normalizeArabic(name)}|${normalizeArabic(gov)}`;
     if (existingKeys.has(key)) continue; // skip duplicates on commit
-    const { stages, allStages } = parseStages(clean(row.stages));
+    const { stages, allStages } = parsedStages;
     await prisma.school.create({
       data: {
         name,
