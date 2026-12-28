@@ -9,7 +9,9 @@ import GlassCard from "@/components/ui/GlassCard";
 import { useLang } from "@/lib/i18n";
 import { fetchTeacher } from "@/features/teachers/services/teachers.service";
 import { useDeleteTeacher } from "@/features/teachers/hooks/useUpdateTeacher";
+import { useVerifyTeacher } from "@/features/teachers/hooks/useVerifyTeacher";
 import { formatSubjects } from "@/lib/subjects";
+import { whatsappHref } from "@/lib/whatsapp";
 import { availabilityLabel, formatDate, placeLabel, stageLabel } from "@/lib/format";
 import MatchStatusBadge from "@/features/matching/components/MatchStatusBadge";
 import type { TeacherRecord } from "@/features/teachers/types";
@@ -25,17 +27,26 @@ export default function TeacherDetailView() {
   const { t, lang } = useLang();
   const ar = lang === "ar";
   const del = useDeleteTeacher();
+  const verify = useVerifyTeacher();
 
   const { data: teacher, isPending } = useQuery({ queryKey: ["teacher", id], queryFn: () => fetchTeacher(id) });
 
   if (isPending) return <p className="text-slate-400">{t.common.loading}</p>;
   if (!teacher) return <p className="text-slate-400">{ar ? "لم يُعثر على المدرس." : "Teacher not found."}</p>;
 
+  const wa = whatsappHref(teacher.phone);
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{teacher.fullName}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {wa && (
+            <Button variant="outline" href={wa} external>{ar ? "فتح واتساب" : "Open WhatsApp"}</Button>
+          )}
+          <Button variant="outline" disabled={verify.isPending} onClick={() => verify.mutate({ id: teacher.id, verified: !teacher.verified })}>
+            {teacher.verified ? t.teachers.unverify : t.teachers.verify}
+          </Button>
           <Button variant="outline" onClick={() => router.push(`/teachers/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
           <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id, { onSuccess: () => router.push("/teachers") }); }}>
             {ar ? "حذف" : "Delete"}
@@ -45,7 +56,8 @@ export default function TeacherDetailView() {
       <GlassCard className="p-6">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div><dt className="text-xs text-slate-400">{t.common.name}</dt><dd className="font-semibold">{teacher.fullName}</dd></div>
-          <div><dt className="text-xs text-slate-400">{t.common.contact}</dt><dd className="font-semibold break-all" dir="ltr">{teacher.phone}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt><dd className="font-semibold break-all" dir="ltr">{teacher.phone}</dd></div>
+          <div><dt className="text-xs text-slate-400">{ar ? "البريد الإلكتروني" : "Email"}</dt><dd className="font-semibold break-all" dir="ltr">{teacher.email ?? "—"}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.subject}</dt><dd className="font-semibold">{formatSubjects(teacher.subjects, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.stage}</dt><dd className="font-semibold">{stageLabel(teacher.educationStage, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.location}</dt><dd className="font-semibold">{placeLabel(teacher.city, teacher.district, lang)}</dd></div>

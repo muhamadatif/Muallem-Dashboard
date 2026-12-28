@@ -9,22 +9,13 @@ import ActionMenu from "@/components/ui/ActionMenu";
 import { useDeleteTeacher } from "../hooks/useUpdateTeacher";
 import { localName } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
+import { whatsappHref } from "@/lib/whatsapp";
 import type { TeacherRecord } from "../types";
 
 type Props = {
   teachers: TeacherRecord[];
   onToggleVerified: (id: string, verified: boolean) => void;
   verifyingId?: string | null;
-};
-
-const whatsappHref = (phone: string) => {
-  const digits = phone.replace(/\D/g, "");
-  if (!digits) return null;
-  let normalized = digits;
-  if (normalized.startsWith("00")) normalized = normalized.slice(2);
-  if (normalized.startsWith("0")) normalized = "20" + normalized.slice(1);
-  else if (!normalized.startsWith("20") && normalized.length === 10) normalized = "20" + normalized;
-  return `https://wa.me/${normalized}`;
 };
 
 export default function TeachersTable({ teachers, onToggleVerified }: Props) {
@@ -70,8 +61,10 @@ export default function TeachersTable({ teachers, onToggleVerified }: Props) {
                   </td>
                   <td className="px-6 py-4 text-slate-200">{formatSubjects(teacher.subjects, lang)}</td>
                   <td className="px-6 py-4">
-                    <p className="text-slate-300" dir="ltr">{teacher.phone}</p>
-                    {teacher.email && <p className="break-all text-xs text-slate-400">{teacher.email}</p>}
+                    <div className="flex flex-col items-start gap-0.5 text-start" dir="ltr">
+                      <p className="text-slate-300">{teacher.phone}</p>
+                      {teacher.email && <p className="break-all text-xs text-slate-400">{teacher.email}</p>}
+                    </div>
                   </td>
                   <td className={`px-6 py-4 ${end}`}>
                     <ActionMenu

@@ -3,7 +3,9 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import GlassCard from "@/components/ui/GlassCard";
+import Button from "@/components/ui/Button";
 import { useLang } from "@/lib/i18n";
+import { whatsappHref } from "@/lib/whatsapp";
 import { useInstitution } from "../hooks/useInstitutions";
 import { schoolTypeLabel, placeLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
@@ -20,14 +22,25 @@ export default function InstitutionDetailView() {
   if (isPending) return <p className="text-slate-400">{t.common.loading}</p>;
   if (!inst) return <p className="text-slate-400">{ar ? "لم يُعثر على المؤسسة." : "Institution not found."}</p>;
 
+  const wa = whatsappHref(inst.phone);
+
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-white">{inst.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-white">{inst.name}</h1>
+        {wa && <Button variant="outline" href={wa} external>{ar ? "فتح واتساب" : "Open WhatsApp"}</Button>}
+      </div>
       <GlassCard className="p-6">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div><dt className="text-xs text-slate-400">{ar ? "النوع" : "Type"}</dt><dd className="font-semibold">{schoolTypeLabel(inst.type, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "المكان" : "Location"}</dt><dd className="font-semibold">{placeLabel(inst.city, inst.district, lang)}</dd></div>
-          <div><dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt><dd className="font-semibold" dir="ltr">{inst.phone}</dd></div>
+          <div>
+            <dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt>
+            <dd className="flex flex-wrap items-center gap-2 font-semibold" dir="ltr">
+              <span>{inst.phone}</span>
+              {wa && <a href={wa} target="_blank" rel="noreferrer" className="text-xs text-teal-300 hover:underline">{ar ? "واتساب" : "WhatsApp"}</a>}
+            </dd>
+          </div>
           <div><dt className="text-xs text-slate-400">{ar ? "البريد" : "Email"}</dt><dd className="font-semibold" dir="ltr">{inst.email ?? "—"}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "الطلبات" : "Requests"}</dt><dd className="font-semibold">{inst.requestCount}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "التوظيفات" : "Hires"}</dt><dd className="font-semibold">{inst.hireCount}</dd></div>

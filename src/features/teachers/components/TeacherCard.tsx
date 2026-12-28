@@ -15,6 +15,7 @@ import ActionMenu from "@/components/ui/ActionMenu";
 import { useDeleteTeacher } from "../hooks/useUpdateTeacher";
 import { availabilityLabel, formatDate, formatSalary, initials, placeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
+import { whatsappHref } from "@/lib/whatsapp";
 import type { TeacherRecord } from "../types";
 
 type Props = {
@@ -83,6 +84,8 @@ export default function TeacherCard({
           <ActionMenu
             label={t.common.actions}
             items={[
+              ...(whatsappHref(teacher.phone) ? [{ label: ar ? "فتح واتساب" : "Open WhatsApp", href: whatsappHref(teacher.phone)!, external: true }] : []),
+              { label: teacher.verified ? t.teachers.unverify : t.teachers.verify, onClick: () => onToggleVerified(!teacher.verified) },
               { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/teachers/${teacher.id}/edit`) },
               { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف المدرس؟" : "Delete teacher?")) del.mutate(teacher.id); }, tone: "danger" },
             ]}

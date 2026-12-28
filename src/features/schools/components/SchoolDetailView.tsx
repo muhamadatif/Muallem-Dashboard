@@ -12,6 +12,7 @@ import { useDeleteSchoolRequest } from "@/features/schools/hooks/useUpdateSchool
 import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPanel";
 import { formatSubjects } from "@/lib/subjects";
 import { formatDate, formatSalary, schoolTypeLabel, stageLabel } from "@/lib/format";
+import { whatsappHref } from "@/lib/whatsapp";
 import type { VacancyRecord } from "@/features/schools/types";
 
 export default function SchoolDetailView() {
@@ -29,11 +30,14 @@ export default function SchoolDetailView() {
   if (isPending) return <p className="text-slate-400">{t.common.loading}</p>;
   if (!vacancy) return <p className="text-slate-400">{ar ? "لم يُعثر على الطلب." : "Request not found."}</p>;
 
+  const wa = whatsappHref(vacancy.school.phone);
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white"><Link href={`/institutions/${vacancy.school.id}`} className="hover:text-teal-200">{vacancy.school.name}</Link></h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {wa && <Button variant="outline" href={wa} external>{ar ? "فتح واتساب" : "Open WhatsApp"}</Button>}
           <Button variant="outline" onClick={() => setMatchesOpen(true)}>{ar ? "المطابقات" : "Matches"}</Button>
           <Button variant="outline" onClick={() => router.push(`/schools/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
           <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }}>
@@ -47,7 +51,13 @@ export default function SchoolDetailView() {
           <div><dt className="text-xs text-slate-400">{ar ? "نوع الطلب" : "Request type"}</dt><dd className="font-semibold">{vacancy.school.applicantType === "individual" ? (ar ? "ولي أمر / طلب منزلي" : "Parent / Home tutoring") : (ar ? "مؤسسة تعليمية" : "Educational institution")}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "نوع المؤسسة" : "Institution type"}</dt><dd className="font-semibold">{schoolTypeLabel(vacancy.school.type, lang)}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "المسؤول" : "Contact"}</dt><dd className="font-semibold">{vacancy.school.contactPerson ?? "—"}</dd></div>
-          <div><dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt><dd className="font-semibold" dir="ltr">{vacancy.school.phone}</dd></div>
+          <div>
+            <dt className="text-xs text-slate-400">{ar ? "الهاتف" : "Phone"}</dt>
+            <dd className="flex flex-wrap items-center gap-2 font-semibold" dir="ltr">
+              <span>{vacancy.school.phone}</span>
+              {wa && <a href={wa} target="_blank" rel="noreferrer" className="text-xs text-teal-300 hover:underline">{ar ? "واتساب" : "WhatsApp"}</a>}
+            </dd>
+          </div>
           <div><dt className="text-xs text-slate-400">{ar ? "البريد الإلكتروني" : "Email"}</dt><dd className="font-semibold" dir="ltr">{vacancy.school.email ?? "—"}</dd></div>
           <div><dt className="text-xs text-slate-400">{ar ? "المكان" : "Location"}</dt><dd className="font-semibold">{vacancy.school.city} · {vacancy.school.district ?? ""}</dd></div>
           <div><dt className="text-xs text-slate-400">{t.common.subject}</dt><dd className="font-semibold">{formatSubjects(vacancy.subject, lang)}</dd></div>

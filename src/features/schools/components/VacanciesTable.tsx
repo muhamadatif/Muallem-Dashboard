@@ -11,6 +11,7 @@ import ActionMenu from "@/components/ui/ActionMenu";
 import { useUpdateSchoolRequest, useDeleteSchoolRequest } from "../hooks/useUpdateSchoolRequest";
 import { formatDate, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
+import { whatsappHref } from "@/lib/whatsapp";
 import type { VacancyRecord } from "../types";
 
 type Props = {
@@ -53,6 +54,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, 
             {vacancies.map((vacancy) => {
               const isOpen = vacancy.status === "Open";
               const isParent = vacancy.school.applicantType === "individual";
+              const wa = whatsappHref(vacancy.school.phone);
               return (
                 <tr key={vacancy.id} onClick={(e) => openRow(vacancy.id, e)} className="cursor-pointer transition hover:bg-white/5">
                   <td className="px-6 py-4">
@@ -62,8 +64,10 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, 
                     </p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-slate-300">{vacancy.school.phone}</p>
-                    {vacancy.school.email && <p className="text-xs text-slate-400">{vacancy.school.email}</p>}
+                    <div className="flex flex-col items-start gap-0.5 text-start" dir="ltr">
+                      <p className="text-slate-300">{vacancy.school.phone}</p>
+                      {vacancy.school.email && <p className="break-all text-xs text-slate-400">{vacancy.school.email}</p>}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <p className="text-slate-200">{placeLabel(vacancy.school.city, vacancy.school.district, lang)}</p>
@@ -89,6 +93,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, 
                        <ActionMenu
                          label={t.common.actions}
                          items={[
+                           ...(wa ? [{ label: ar ? "فتح واتساب" : "Open WhatsApp", href: wa, external: true }] : []),
                            { label: ar ? "المطابقات" : "Matches", onClick: () => onOpenMatches(vacancy.id) },
                            { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
                            { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open") },

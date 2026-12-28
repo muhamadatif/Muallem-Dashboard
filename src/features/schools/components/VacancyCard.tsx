@@ -15,6 +15,7 @@ import ActionMenu from "@/components/ui/ActionMenu";
 import { useDeleteSchoolRequest } from "../hooks/useUpdateSchoolRequest";
 import { formatDate, formatSalary, placeLabel, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
+import { whatsappHref } from "@/lib/whatsapp";
 import type { VacancyRecord } from "../types";
 
 type Props = {
@@ -81,6 +82,7 @@ export default function VacancyCard({
           <ActionMenu
             label={t.common.actions}
             items={[
+              ...(whatsappHref(school.phone) ? [{ label: ar ? "فتح واتساب" : "Open WhatsApp", href: whatsappHref(school.phone)!, external: true }] : []),
               { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
               { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(isOpen ? "Closed" : "Open") },
               { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }, tone: "danger" },

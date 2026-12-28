@@ -9,6 +9,7 @@ export const useVerifyTeacher = () => {
     mutationFn: setTeacherVerified,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teachers"] });
+      queryClient.invalidateQueries({ queryKey: ["teacher"] });
       queryClient.invalidateQueries({ queryKey: ["overview"] });
     },
   });
