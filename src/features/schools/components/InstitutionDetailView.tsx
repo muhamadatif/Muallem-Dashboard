@@ -3,9 +3,17 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import GlassCard from "@/components/ui/GlassCard";
-import Button from "@/components/ui/Button";
+import WhatsAppTemplateMenu from "@/components/ui/WhatsAppTemplateMenu";
 import { useLang } from "@/lib/i18n";
 import { whatsappHref } from "@/lib/whatsapp";
+import { useVacancyMatches } from "@/features/matching/hooks/useVacancyMatches";
+import {
+  SCHOOL_WHATSAPP_TEMPLATES,
+  areaValue,
+  stageValue,
+  subjectValue,
+  type WhatsAppPlaceholderValues,
+} from "@/lib/whatsapp-templates";
 import { useInstitution } from "../hooks/useInstitutions";
 import { schoolTypeLabel, placeLabel } from "@/lib/format";
 import { formatSubjects } from "@/lib/subjects";
@@ -18,17 +26,27 @@ export default function InstitutionDetailView() {
   const { t, lang } = useLang();
   const ar = lang === "ar";
   const { data: inst, isPending } = useInstitution(id);
+  const primaryRequest = inst ? (inst.requests.find((r) => r.status === "Open") ?? inst.requests[0]) : undefined;
+  const { data: vacancyMatches } = useVacancyMatches(primaryRequest?.id ?? null);
 
   if (isPending) return <p className="text-slate-400">{t.common.loading}</p>;
   if (!inst) return <p className="text-slate-400">{ar ? "لم يُعثر على المؤسسة." : "Institution not found."}</p>;
 
   const wa = whatsappHref(inst.phone);
+  const waValues: WhatsAppPlaceholderValues = {
+    school_name: inst.name,
+    sender_name: t.whatsapp.senderFallback,
+    subject: subjectValue(primaryRequest?.subject, lang),
+    stage: stageValue(primaryRequest?.educationStage, lang),
+    area: areaValue(inst.city, inst.district, lang),
+    count: vacancyMatches ? vacancyMatches.matching.length : undefined,
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{inst.name}</h1>
-        {wa && <Button variant="outline" href={wa} external>{ar ? "فتح واتساب" : "Open WhatsApp"}</Button>}
+        <WhatsAppTemplateMenu phone={inst.phone} templates={SCHOOL_WHATSAPP_TEMPLATES} values={waValues} />
       </div>
       <GlassCard className="p-6">
         <dl className="grid gap-4 sm:grid-cols-2">

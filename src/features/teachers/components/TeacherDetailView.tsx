@@ -11,10 +11,17 @@ import { fetchTeacher } from "@/features/teachers/services/teachers.service";
 import { useDeleteTeacher } from "@/features/teachers/hooks/useUpdateTeacher";
 import { useVerifyTeacher } from "@/features/teachers/hooks/useVerifyTeacher";
 import { formatSubjects } from "@/lib/subjects";
-import { whatsappHref } from "@/lib/whatsapp";
+import WhatsAppTemplateMenu from "@/components/ui/WhatsAppTemplateMenu";
+import {
+  TEACHER_WHATSAPP_TEMPLATES,
+  areaValue,
+  jobTitleValue,
+  stageValue,
+  subjectValue,
+  type WhatsAppPlaceholderValues,
+} from "@/lib/whatsapp-templates";
 import { availabilityLabel, formatDate, placeLabel, stageLabel } from "@/lib/format";
 import MatchStatusBadge from "@/features/matching/components/MatchStatusBadge";
-import type { TeacherRecord } from "@/features/teachers/types";
 import TeacherCvSection from "./TeacherCvSection";
 
 const jobTitle = (subject: string, stage: string | undefined, lang: "ar" | "en") =>
@@ -34,16 +41,30 @@ export default function TeacherDetailView() {
   if (isPending) return <p className="text-slate-400">{t.common.loading}</p>;
   if (!teacher) return <p className="text-slate-400">{ar ? "لم يُعثر على المدرس." : "Teacher not found."}</p>;
 
-  const wa = whatsappHref(teacher.phone);
+  const contextVacancy =
+    teacher.matches.find((m) => m.status !== "Declined") ??
+    teacher.matches[0] ??
+    teacher.suggestions[0];
+  const contextSubject = contextVacancy?.sublabel || teacher.subjects;
+  const contextStage = contextVacancy?.stage || teacher.educationStage;
+  const contextCity = contextVacancy?.city || teacher.city;
+  const contextDistrict = contextVacancy ? (contextVacancy.district ?? null) : teacher.district;
+  const waValues: WhatsAppPlaceholderValues = {
+    teacher_name: teacher.fullName,
+    sender_name: t.brand,
+    school_name: contextVacancy?.label ?? "",
+    subject: subjectValue(contextSubject, lang),
+    stage: stageValue(contextStage, lang),
+    area: areaValue(contextCity, contextDistrict, lang),
+    vacancy_title: contextVacancy ? jobTitleValue(contextSubject, contextStage, lang) : "",
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{teacher.fullName}</h1>
         <div className="flex flex-wrap gap-2">
-          {wa && (
-            <Button variant="outline" href={wa} external>{ar ? "فتح واتساب" : "Open WhatsApp"}</Button>
-          )}
+          <WhatsAppTemplateMenu phone={teacher.phone} templates={TEACHER_WHATSAPP_TEMPLATES} values={waValues} />
           <Button variant="outline" disabled={verify.isPending} onClick={() => verify.mutate({ id: teacher.id, verified: !teacher.verified })}>
             {teacher.verified ? t.teachers.unverify : t.teachers.verify}
           </Button>

@@ -13,6 +13,15 @@ import VacancyMatchesPanel from "@/features/matching/components/VacancyMatchesPa
 import { formatSubjects } from "@/lib/subjects";
 import { formatDate, formatSalary, schoolTypeLabel, stageLabel } from "@/lib/format";
 import { whatsappHref } from "@/lib/whatsapp";
+import { useVacancyMatches } from "@/features/matching/hooks/useVacancyMatches";
+import WhatsAppTemplateMenu from "@/components/ui/WhatsAppTemplateMenu";
+import {
+  SCHOOL_WHATSAPP_TEMPLATES,
+  areaValue,
+  stageValue,
+  subjectValue,
+  type WhatsAppPlaceholderValues,
+} from "@/lib/whatsapp-templates";
 import type { VacancyRecord } from "@/features/schools/types";
 
 export default function SchoolDetailView() {
@@ -26,18 +35,27 @@ export default function SchoolDetailView() {
 
   const { data: vacancies, isPending } = useQuery({ queryKey: ["vacancies"], queryFn: () => fetchVacancies({ governorate: "", district: "", stage: "", subject: "", schoolType: "", status: "", q: "", applicantType: "" }) });
   const vacancy = (vacancies ?? []).find((x) => x.id === id) as VacancyRecord | undefined;
+  const { data: vacancyMatches } = useVacancyMatches(vacancy?.id ?? null);
 
   if (isPending) return <p className="text-slate-400">{t.common.loading}</p>;
   if (!vacancy) return <p className="text-slate-400">{ar ? "لم يُعثر على الطلب." : "Request not found."}</p>;
 
   const wa = whatsappHref(vacancy.school.phone);
+  const waValues: WhatsAppPlaceholderValues = {
+    school_name: vacancy.school.name,
+    sender_name: t.whatsapp.senderFallback,
+    subject: subjectValue(vacancy.subject, lang),
+    stage: stageValue(vacancy.educationStage, lang),
+    area: areaValue(vacancy.school.city, vacancy.school.district, lang) || (vacancy.location ?? ""),
+    count: vacancyMatches ? vacancyMatches.matching.length : undefined,
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white"><Link href={`/institutions/${vacancy.school.id}`} className="hover:text-teal-200">{vacancy.school.name}</Link></h1>
         <div className="flex flex-wrap gap-2">
-          {wa && <Button variant="outline" href={wa} external>{ar ? "فتح واتساب" : "Open WhatsApp"}</Button>}
+          <WhatsAppTemplateMenu phone={vacancy.school.phone} templates={SCHOOL_WHATSAPP_TEMPLATES} values={waValues} />
           <Button variant="outline" onClick={() => setMatchesOpen(true)}>{ar ? "المطابقات" : "Matches"}</Button>
           <Button variant="outline" onClick={() => router.push(`/schools/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
           <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }}>

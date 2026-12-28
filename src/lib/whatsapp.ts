@@ -8,3 +8,10 @@ export function whatsappHref(phone: string | null | undefined): string | null {
   else if (!normalized.startsWith("20") && normalized.length === 10) normalized = "20" + normalized;
   return normalized.length >= 10 ? `https://wa.me/${normalized}` : null;
 }
+
+/** Build a wa.me link with an optional pre-filled message (digits-only phone after wa.me/). */
+export function whatsappMessageHref(phone: string | null | undefined, text?: string | null): string | null {
+  const base = whatsappHref(phone);
+  if (!base) return null;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}

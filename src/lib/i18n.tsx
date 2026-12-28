@@ -102,6 +102,13 @@ const ar = {
     cv: "السيرة",
     view: "عرض",
   },
+  whatsapp: {
+    open: "فتح واتساب",
+    noPhone: "لا يوجد رقم واتساب",
+    custom: "اكتب رسالتك بنفسك",
+    menuLabel: "رسائل واتساب جاهزة",
+    senderFallback: "فريق التوظيف",
+  },
   filters: {
     searchTeachers: "ابحث بالاسم أو المادة",
     searchRequests: "ابحث بالمؤسسة أو المادة",
@@ -338,6 +345,13 @@ const en = {
     grade: "Year / grade",
     cv: "CV",
     view: "View",
+  },
+  whatsapp: {
+    open: "Open WhatsApp",
+    noPhone: "No WhatsApp number",
+    custom: "Write your own message",
+    menuLabel: "Ready WhatsApp messages",
+    senderFallback: "the recruitment team",
   },
   filters: {
     searchTeachers: "Search by name or subject",
