@@ -71,10 +71,10 @@ export default function WhatsAppTemplateMenu({ phone, templates, values }: Props
   }, [open, lang, rtl, baseHref]);
 
   useEffect(() => {
-    if (open && focusItemRef.current) {
+    if (open && position && focusItemRef.current) {
       itemRefs.current[activeIndex]?.focus();
     }
-  }, [open, activeIndex]);
+  }, [open, activeIndex, position]);
 
   useEffect(() => {
     if (!open) return;
