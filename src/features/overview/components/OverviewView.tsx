@@ -37,11 +37,11 @@ export default function OverviewView() {
             <StatCard label={o.hired} value={data.stats.hired} hint={o.hiredHint} icon={<BadgeCheck className="h-5 w-5" />} accent="emerald" />
           </motion.div>
 
-          <div className="grid gap-5 xl:grid-cols-2">
-            <motion.div variants={itemVariants} initial="hidden" animate="show">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <motion.div variants={itemVariants} initial="hidden" animate="show" className="min-w-0">
               <RecentTeachers teachers={data.recentTeachers} />
             </motion.div>
-            <motion.div variants={itemVariants} initial="hidden" animate="show">
+            <motion.div variants={itemVariants} initial="hidden" animate="show" className="min-w-0">
               <RecentVacancies vacancies={data.recentVacancies} />
             </motion.div>
           </div>

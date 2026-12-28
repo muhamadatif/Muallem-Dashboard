@@ -55,6 +55,7 @@ const teacherToForm = (t: TeacherRecord): Form => ({
 
 export default function TeacherFormDialog({ open, onClose, teacher, pageMode = false }: Props) {
   const { t, lang } = useLang();
+  const ar = lang === "ar";
   const c = t.create;
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [cvUrl, setCvUrl] = useState<string | null>(null);
@@ -84,6 +85,15 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
     onClose();
   };
 
+  const uploadStandaloneCv = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch("/api/teachers/cv", { method: "POST", body: formData });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Upload failed");
+    return data.cvUrl as string;
+  };
+
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const parsed = teacherCreateSchema.safeParse(form);
@@ -91,12 +101,17 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
       setErrors(issuesToFieldErrors(parsed.error.issues, { required: c.required, invalid: c.invalid }));
       return;
     }
+    if (!isEdit && !cvUrl) {
+      setErrors({ cvUrl: ar ? "لازم ترفع السيرة الذاتية قبل ما تحفظ." : "Please upload a CV before saving." });
+      return;
+    }
     setErrors({});
     setServerError("");
     try {
       if (isEdit && teacher) await update.mutateAsync({ id: teacher.id, payload: parsed.data });
-      else await create.mutateAsync(parsed.data);
+      else await create.mutateAsync({ ...parsed.data, cvUrl });
       setForm(EMPTY_FORM);
+      setCvUrl(null);
       onClose();
     } catch (err) {
       const duplicate = (err as any)?.response?.status === 409;
@@ -159,12 +174,23 @@ export default function TeacherFormDialog({ open, onClose, teacher, pageMode = f
             </FormField>
           </div>
 
-          {isEdit && teacher && (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <h3 className="mb-3 text-sm font-semibold text-white">{lang === "ar" ? "السيرة الذاتية" : "CV"}</h3>
-              <TeacherCvSection teacherId={teacher.id} cvUrl={cvUrl} compact onUploaded={setCvUrl} />
-            </div>
-          )}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <h3 className="mb-3 text-sm font-semibold text-white">
+              {lang === "ar" ? "السيرة الذاتية" : "CV"}
+              {!isEdit && <span className="text-rose-300"> *</span>}
+            </h3>
+            <TeacherCvSection
+              teacherId={teacher?.id}
+              cvUrl={cvUrl}
+              compact
+              onUploaded={(url) => {
+                setCvUrl(url);
+                if (err("cvUrl")) setErrors((current) => ({ ...current, cvUrl: "" }));
+              }}
+              onFileUpload={isEdit ? undefined : uploadStandaloneCv}
+              error={err("cvUrl")}
+            />
+          </div>
 
           {serverError && (
             <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{serverError}</p>

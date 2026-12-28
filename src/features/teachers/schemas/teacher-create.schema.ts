@@ -29,6 +29,7 @@ export const teacherCreateSchema = z.object({
   salaryMin: optionalInt(),
   salaryMax: optionalInt(),
   availability: keyEnum(AVAILABILITY.map((a) => a.key)),
+  cvUrl: z.string().min(1).nullable().optional(),
 });
 
 export type TeacherCreatePayload = z.infer<typeof teacherCreateSchema>;

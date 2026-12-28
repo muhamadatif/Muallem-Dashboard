@@ -201,6 +201,7 @@ export const createTeacher = (input: TeacherCreatePayload) =>
       salaryMin: input.salaryMin,
       salaryMax: input.salaryMax,
       availability: optionEnglish(AVAILABILITY, input.availability),
+      cvUrl: input.cvUrl ?? null,
       verified: false,
     },
   });

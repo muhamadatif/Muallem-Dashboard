@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { del, get, put } from "@vercel/blob";
+import { get } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { getTeacher } from "@/features/teachers/server/teachers.queries";
 import { cvUploadedAt, isValidCvFile } from "@/features/teachers/lib/cv";
+import { storeCvBlob } from "@/features/teachers/server/cv-blob";
 
 type Params = Promise<{ id: string }>;
 
@@ -46,20 +47,16 @@ export async function POST(req: Request, { params }: { params: Params }) {
     );
   }
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "cv";
-  const pathname = `cvs/${Date.now()}-${safeName}`;
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
   try {
-    const blob = await put(pathname, file, { access: "private", addRandomSuffix: false, token });
-    await prisma.teacher.update({ where: { id }, data: { cvUrl: blob.pathname } });
-    if (teacher.cvUrl && teacher.cvUrl !== blob.pathname) {
-      try {
-        await del(teacher.cvUrl, { token });
-      } catch (err) {
-        console.error("old cv blob delete failed", err);
-      }
+    const stored = await storeCvBlob(file, teacher.cvUrl);
+    if (!stored) {
+      return NextResponse.json(
+        { message: "Only PDF, DOC and DOCX files up to 5 MB are allowed" },
+        { status: 400 },
+      );
     }
-    return NextResponse.json({ cvUrl: blob.pathname, uploadedAt: cvUploadedAt(blob.pathname) });
+    await prisma.teacher.update({ where: { id }, data: { cvUrl: stored.cvUrl } });
+    return NextResponse.json(stored);
   } catch (err) {
     console.error("cv upload failed", err);
     return NextResponse.json({ message: "Upload failed" }, { status: 500 });

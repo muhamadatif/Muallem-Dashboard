@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/i18n";
-import type { NavItem } from "./navigation";
+import { NAV_ITEMS, type NavItem } from "./navigation";
 
 type Props = { item: NavItem; variant: "sidebar" | "mobile" };
 
 export default function NavLink({ item, variant }: Props) {
   const pathname = usePathname();
   const { t } = useLang();
-  const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+  const activeHref = NAV_ITEMS.map((nav) => nav.href)
+    .filter((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+  const active = activeHref === item.href;
   const Icon = item.icon;
 
   const base =

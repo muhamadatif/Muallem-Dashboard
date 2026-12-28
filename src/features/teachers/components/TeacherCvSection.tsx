@@ -9,13 +9,15 @@ import { formatDate } from "@/lib/format";
 import { CV_ACCEPT, cvUploadedAt } from "../lib/cv";
 
 type Props = {
-  teacherId: string;
+  teacherId?: string;
   cvUrl: string | null;
   compact?: boolean;
   onUploaded?: (cvUrl: string) => void;
+  onFileUpload?: (file: File) => Promise<string>;
+  error?: string;
 };
 
-export default function TeacherCvSection({ teacherId, cvUrl, compact = false, onUploaded }: Props) {
+export default function TeacherCvSection({ teacherId, cvUrl, compact = false, onUploaded, onFileUpload, error: externalError }: Props) {
   const { lang } = useLang();
   const ar = lang === "ar";
   const queryClient = useQueryClient();
@@ -33,19 +35,27 @@ export default function TeacherCvSection({ teacherId, cvUrl, compact = false, on
     setBusy(true);
     setError("");
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch(`/api/teachers/${teacherId}/cv`, { method: "POST", body: form });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Upload failed");
+      let uploadedUrl: string;
+      if (onFileUpload) {
+        uploadedUrl = await onFileUpload(file);
+      } else if (teacherId) {
+        const form = new FormData();
+        form.append("file", file);
+        const res = await fetch(`/api/teachers/${teacherId}/cv`, { method: "POST", body: form });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.message || "Upload failed");
+        }
+        const data = await res.json();
+        uploadedUrl = data.cvUrl;
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["teacher", teacherId] }),
+          queryClient.invalidateQueries({ queryKey: ["teachers"] }),
+        ]);
+      } else {
+        throw new Error("Upload unavailable");
       }
-      const data = await res.json();
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["teacher", teacherId] }),
-        queryClient.invalidateQueries({ queryKey: ["teachers"] }),
-      ]);
-      onUploaded?.(data.cvUrl);
+      onUploaded?.(uploadedUrl);
     } catch (err) {
       setError(
         ar
@@ -102,10 +112,10 @@ export default function TeacherCvSection({ teacherId, cvUrl, compact = false, on
         </div>
       )}
       {!cvUrl && <p className="text-xs text-slate-500">{ar ? "PDF أو DOC أو DOCX — حتى ٥ ميجابايت" : "PDF, DOC or DOCX — up to 5 MB"}</p>}
-      {error && (
+      {(externalError || error) && (
         <p role="alert" className="flex items-center gap-2 text-xs text-rose-300">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          {externalError || error}
         </p>
       )}
     </div>
