@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,13 +36,14 @@ export default function TeachersTable({ teachers, onToggleVerified }: Props) {
   return (
     <GlassCard className="overflow-hidden p-0">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[860px] text-sm">
           <thead className="bg-white/5">
             <tr className={`text-xs uppercase tracking-[0.2em] text-slate-400 ${start}`}>
               <th className="px-6 py-4 font-medium">{t.common.name}</th>
               <th className="px-6 py-4 font-medium">{t.common.location}</th>
               <th className="px-6 py-4 font-medium">{t.common.subject}</th>
-              <th className="px-6 py-4 font-medium">{t.common.contact}</th>
+              <th className="px-6 py-4 font-medium">{t.common.cv}</th>
+              <th className="px-6 py-4 font-medium">{t.filters.verificationStatus}</th>
               <th className={`px-6 py-4 font-medium ${end}`}>{t.common.actions}</th>
             </tr>
           </thead>
@@ -61,10 +63,19 @@ export default function TeachersTable({ teachers, onToggleVerified }: Props) {
                   </td>
                   <td className="px-6 py-4 text-slate-200">{formatSubjects(teacher.subjects, lang)}</td>
                   <td className="px-6 py-4">
-                    <div className="flex flex-col items-start gap-0.5 text-start" dir="ltr">
-                      <p className="text-slate-300">{teacher.phone}</p>
-                      {teacher.email && <p className="break-all text-xs text-slate-400">{teacher.email}</p>}
-                    </div>
+                    {teacher.cvUrl ? (
+                      <a href={`/api/teachers/${teacher.id}/cv`} className="text-xs font-medium text-teal-200 hover:underline" target="_blank" rel="noreferrer">
+                        {t.common.view}
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-500">—</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${teacher.verified ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-200"}`}>
+                      {teacher.verified ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                      {teacher.verified ? t.teachers.verifiedBadge : t.teachers.pendingBadge}
+                    </span>
                   </td>
                   <td className={`px-6 py-4 ${end}`}>
                     <ActionMenu

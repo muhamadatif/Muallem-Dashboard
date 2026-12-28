@@ -99,6 +99,8 @@ const ar = {
     parentTutoring: "ولي أمر / طلب منزلي",
     noContact: "لا يوجد شخص مسؤول",
     grade: "السنة الدراسية",
+    cv: "السيرة",
+    view: "عرض",
   },
   filters: {
     searchTeachers: "ابحث بالاسم أو المادة",
@@ -192,9 +194,10 @@ const ar = {
     yrsLabel: "الخبرة",
     matchTitle: "الطلب المناسب",
   },
+  // TODO: Mention parents in the requests subtitle if a parent/home-tutoring flow is added later.
   requests: {
     title: "الطلبات",
-    description: "طلبات المؤسسات التعليمية وأولياء الأمور. أدِر الطلبات وتابعها.",
+    description: "طلبات المؤسسات التعليمية. أدِر الطلبات وتابعها.",
     schoolType: "نوع المؤسسة",
     lookingFor: "بيدوّر على",
     jobLocation: "العنوان",
@@ -333,6 +336,8 @@ const en = {
     parentTutoring: "Parent / Home tutoring",
     noContact: "No contact person",
     grade: "Year / grade",
+    cv: "CV",
+    view: "View",
   },
   filters: {
     searchTeachers: "Search by name or subject",
@@ -354,7 +359,7 @@ const en = {
     allSubjects: "All subjects",
     availability: "Availability",
     allTimes: "Any time",
-    verificationStatus: "Status",
+    verificationStatus: "Verification",
     allStatuses: "All statuses",
     verified: "Verified",
     pending: "Pending review",
@@ -428,7 +433,7 @@ const en = {
   },
   requests: {
     title: "Requests",
-    description: "All requests from schools and parents. Manage and track requests.",
+    description: "All requests from educational institutions. Manage and track requests.",
     schoolType: "School type",
     lookingFor: "Looking for",
     jobLocation: "Job location",

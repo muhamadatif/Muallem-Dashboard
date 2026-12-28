@@ -45,8 +45,8 @@ export default function SchoolsView() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={ar ? "الطلبات" : "Requests"}
-        description={ar ? "كل طلبات المدارس وأولياء الأمور. إدارة الطلبات ومتابعتها." : "All requests from schools and parents. Manage and track requests."}
+        title={t.requests.title}
+        description={t.requests.description}
         actions={
           <Button icon={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={() => setCreating(true)}>
             {t.create.addRequest}
