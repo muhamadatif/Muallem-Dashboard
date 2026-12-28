@@ -82,12 +82,16 @@ export default function ActionMenu({ items, label }: Props) {
         <MoreVertical aria-hidden="true" className="h-4 w-4" />
       </button>
       {open &&
-        position &&
         createPortal(
           <div
             ref={menuRef}
             role="menu"
-            style={{ position: "fixed", top: position.top, left: position.left }}
+            style={{
+              position: "fixed",
+              top: position?.top ?? -9999,
+              left: position?.left ?? -9999,
+              visibility: position ? "visible" : "hidden",
+            }}
             className="z-[70] min-w-[150px] overflow-hidden rounded-xl border border-white/10 bg-slate-900/95 py-1 shadow-xl shadow-black/40 ring-1 ring-white/5 backdrop-blur-xl"
           >
             {items.map((item, i) => {
