@@ -32,7 +32,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, 
   const openRow = (id: string, event: React.MouseEvent) => {
     const target = event.target as HTMLElement;
     if (target.closest("button, a, input, select, [role='combobox'], [role='listbox']")) return;
-    router.push(`/schools/${id}`);
+    router.push(`/requests/${id}`);
   };
 
   return (
@@ -95,7 +95,7 @@ export default function VacanciesTable({ vacancies, onToggleStatus, togglingId, 
                          items={[
                            ...(wa ? [{ label: ar ? "فتح واتساب" : "Open WhatsApp", href: wa, external: true }] : []),
                            { label: ar ? "المطابقات" : "Matches", onClick: () => onOpenMatches(vacancy.id) },
-                           { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
+                           { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/requests/${vacancy.id}/edit`) },
                            { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(vacancy.id, isOpen ? "Closed" : "Open") },
                            { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id); }, tone: "danger" },
                          ]}

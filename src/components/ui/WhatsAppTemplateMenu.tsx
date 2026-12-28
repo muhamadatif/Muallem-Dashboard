@@ -5,11 +5,18 @@ import { createPortal } from "react-dom";
 import { ChevronDown, MessageCircle } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { whatsappHref, whatsappMessageHref } from "@/lib/whatsapp";
-import { renderWhatsAppTemplate, type WhatsAppPlaceholderValues, type WhatsAppTemplate } from "@/lib/whatsapp-templates";
+import {
+  DEFAULT_SCHOOL_WHATSAPP_TEMPLATES,
+  DEFAULT_TEACHER_WHATSAPP_TEMPLATES,
+  renderWhatsAppTemplate,
+  type TemplateAudience,
+  type WhatsAppPlaceholderValues,
+} from "@/lib/whatsapp-templates";
+import { useWhatsAppTemplates } from "@/features/settings/hooks/useWhatsAppTemplates";
 
 type Props = {
   phone: string | null | undefined;
-  templates: WhatsAppTemplate[];
+  audience: TemplateAudience;
   values: WhatsAppPlaceholderValues;
 };
 
@@ -18,11 +25,16 @@ type Position = { top: number; left: number };
 const triggerClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 border border-teal-400/40 text-teal-200 hover:bg-teal-400/10";
 
-export default function WhatsAppTemplateMenu({ phone, templates, values }: Props) {
+export default function WhatsAppTemplateMenu({ phone, audience, values }: Props) {
   const { t, lang } = useLang();
   const rtl = lang === "ar";
   const baseHref = whatsappHref(phone);
   const menuId = useId();
+  const { data: storedTemplates } = useWhatsAppTemplates();
+  const defaults = audience === "teacher" ? DEFAULT_TEACHER_WHATSAPP_TEMPLATES : DEFAULT_SCHOOL_WHATSAPP_TEMPLATES;
+  const templates = storedTemplates
+    ? storedTemplates.filter((item) => item.audience === audience && item.isActive)
+    : defaults;
 
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);

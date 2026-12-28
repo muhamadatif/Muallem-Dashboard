@@ -23,9 +23,16 @@ export default function Sidebar() {
 
       <nav aria-label={t.mainNav} className="flex flex-col gap-1.5">
         {NAV_ITEMS.map((item) => (
-          <Suspense key={item.href} fallback={null}>
-            <NavLink item={item} variant="sidebar" />
-          </Suspense>
+          <div key={item.href} className="flex flex-col gap-1.5">
+            {item.group === "settings" && (
+              <p className="mt-3 border-t border-white/10 px-3.5 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {t.nav.settings}
+              </p>
+            )}
+            <Suspense fallback={null}>
+              <NavLink item={item} variant="sidebar" />
+            </Suspense>
+          </div>
         ))}
       </nav>
 

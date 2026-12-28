@@ -34,10 +34,19 @@ model School {
   applicantType String    @default("institution")
   city          String
   district      String?
-  contactPerson String?
+  address       String?
   phone         String
+  phone2        String?
+  whatsapp      String?
   email         String?
+  website       String?
+  contactPerson String?
+  sourceUrl     String?   @map("source_url")
   verified      Boolean   @default(false)
+  verifiedAt    DateTime? @map("verified_at")
+  notes         String?
+  stages        String[]  @default([])
+  allStages     Boolean   @default(false) @map("all_stages")
   freeHireUsed  Boolean   @default(false)
   freeHireDate  DateTime?
   createdAt     DateTime  @default(now())
@@ -119,4 +128,19 @@ model CollectedRecord {
   email       String?
   status      String   @default("Pending")
   scrapedAt   DateTime @default(now())
+}
+
+model WhatsAppTemplate {
+  id        String   @id @default(cuid())
+  audience  String
+  labelAr   String   @map("label_ar")
+  labelEn   String   @map("label_en")
+  bodyAr    String   @map("body_ar")
+  bodyEn    String   @map("body_en")
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([audience, sortOrder], map: "whatsapp_templates_audience_sort_idx")
+  @@map("whatsapp_templates")
 }

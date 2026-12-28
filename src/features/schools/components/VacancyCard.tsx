@@ -60,7 +60,7 @@ export default function VacancyCard({
   const openCard = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("button, a, input, select, [role='combobox'], [role='listbox']")) return;
-    router.push(`/schools/${vacancy.id}`);
+    router.push(`/requests/${vacancy.id}`);
   };
 
   return (
@@ -83,9 +83,9 @@ export default function VacancyCard({
             label={t.common.actions}
             items={[
               ...(whatsappHref(school.phone) ? [{ label: ar ? "فتح واتساب" : "Open WhatsApp", href: whatsappHref(school.phone)!, external: true }] : []),
-              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/schools/${vacancy.id}/edit`) },
+              { label: ar ? "تعديل" : "Edit", onClick: () => router.push(`/requests/${vacancy.id}/edit`) },
               { label: isOpen ? (ar ? "إغلاق" : "Close") : (ar ? "إعادة فتح" : "Reopen"), onClick: () => onToggleStatus(isOpen ? "Closed" : "Open") },
-              { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }, tone: "danger" },
+              { label: ar ? "حذف" : "Delete", onClick: () => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/requests") }); }, tone: "danger" },
             ]}
           />
         </div>

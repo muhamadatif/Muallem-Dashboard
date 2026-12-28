@@ -1,15 +1,27 @@
-import { BarChart3, Building2, GitMerge, GraduationCap, Handshake, LayoutDashboard, MessageSquare, School, Upload } from "lucide-react";
+import { BarChart3, Building2, GitMerge, GraduationCap, Handshake, LayoutDashboard, MessageSquare, MessageSquareText, School, Upload } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type NavItem = {
   href: string;
-  labelKey: "overview" | "requests" | "teachers" | "institutions" | "mergeInstitutions" | "matches" | "reviews" | "reports" | "import";
+  labelKey:
+    | "overview"
+    | "requests"
+    | "teachers"
+    | "institutions"
+    | "mergeInstitutions"
+    | "matches"
+    | "reviews"
+    | "reports"
+    | "import"
+    | "settings"
+    | "whatsappMessages";
   icon: LucideIcon;
+  group?: "settings";
 };
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", labelKey: "overview", icon: LayoutDashboard },
-  { href: "/schools", labelKey: "requests", icon: School },
+  { href: "/requests", labelKey: "requests", icon: School },
   { href: "/teachers", labelKey: "teachers", icon: GraduationCap },
   { href: "/institutions", labelKey: "institutions", icon: Building2 },
   { href: "/institutions/merge", labelKey: "mergeInstitutions", icon: GitMerge },
@@ -17,4 +29,5 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/reviews", labelKey: "reviews", icon: MessageSquare },
   { href: "/reports", labelKey: "reports", icon: BarChart3 },
   { href: "/import", labelKey: "import", icon: Upload },
+  { href: "/settings/whatsapp", labelKey: "whatsappMessages", icon: MessageSquareText, group: "settings" },
 ];

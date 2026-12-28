@@ -21,8 +21,9 @@ import { AVAILABILITY, SCHOOL_TYPES, STAGES } from "@/lib/options";
 import { decodeSubjects } from "@/lib/subjects";
 import { decodeStages } from "@/lib/stages";
 import type { VacancyRecord } from "../types";
+import type { InstitutionRecord } from "../server/institutions.queries";
 
-type Props = { open: boolean; onClose: () => void; vacancy?: VacancyRecord | null; pageMode?: boolean };
+type Props = { open: boolean; onClose: () => void; vacancy?: VacancyRecord | null; pageMode?: boolean; prefillSchool?: InstitutionRecord | null };
 
 const EMPTY_FORM = {
   applicantType: "institution",
@@ -48,7 +49,7 @@ const EMPTY_FORM = {
 
 type Form = typeof EMPTY_FORM;
 
-export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMode = false }: Props) {
+export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMode = false, prefillSchool = null }: Props) {
   const { t, lang } = useLang();
   const router = useRouter();
   const c = t.create;
@@ -85,12 +86,24 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
         salaryMin: vacancy.salaryMin ? String(vacancy.salaryMin) : "",
         salaryMax: vacancy.salaryMax ? String(vacancy.salaryMax) : "",
       });
+    } else if (prefillSchool) {
+      setForm({
+        ...EMPTY_FORM,
+        applicantType: (prefillSchool.applicantType as "institution" | "individual") ?? "institution",
+        schoolName: prefillSchool.name,
+        schoolType: optionKey(SCHOOL_TYPES, prefillSchool.type),
+        governorate: prefillSchool.city,
+        city: prefillSchool.district ?? "",
+        contactPerson: prefillSchool.contactPerson ?? "",
+        phone: prefillSchool.phone,
+        email: prefillSchool.email ?? "",
+      });
     } else {
       setForm(EMPTY_FORM);
     }
     setErrors({});
     setServerError("");
-  }, [open, vacancy]);
+  }, [open, vacancy, prefillSchool]);
 
   const update = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
 
@@ -119,7 +132,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
     setServerError("");
     if (isEdit && vacancy) {
       updateMut.mutate({ id: vacancy.id, payload: parsed.data }, {
-        onSuccess: () => { setForm(EMPTY_FORM); if (pageMode) router.push(`/schools/${vacancy.id}`); else onClose(); },
+        onSuccess: () => { setForm(EMPTY_FORM); if (pageMode) router.push(`/requests/${vacancy.id}`); else onClose(); },
         onError: () => setServerError(c.failed),
       });
     } else {

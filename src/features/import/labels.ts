@@ -6,8 +6,8 @@ export type ImportSkipReason =
   | "missing_phone"
   | "already_imported"
   | "duplicate_in_file"
-  | "duplicate_in_db";
-
+  | "duplicate_in_db"
+  | "school_not_found";
 export const IMPORT_SKIP_REASONS: ImportSkipReason[] = [
   "already_on_site",
   "missing_school_internal",
@@ -17,6 +17,7 @@ export const IMPORT_SKIP_REASONS: ImportSkipReason[] = [
   "already_imported",
   "duplicate_in_file",
   "duplicate_in_db",
+  "school_not_found",
 ];
 
 export const IMPORT_SKIP_LABELS_AR: Record<ImportSkipReason, string> = {
@@ -28,6 +29,7 @@ export const IMPORT_SKIP_LABELS_AR: Record<ImportSkipReason, string> = {
   already_imported: "مستوردة من قبل (نفس الرابط أو البصمة)",
   duplicate_in_file: "مكررة داخل ملف CSV",
   duplicate_in_db: "موجودة بالفعل في قاعدة البيانات (نفس المؤسسة + المادة + المرحلة + الدور)",
+  school_not_found: "المؤسسة غير موجودة في جدول المدارس",
 };
 
 export const IMPORT_SKIP_LABELS_EN: Record<ImportSkipReason, string> = {
@@ -39,6 +41,7 @@ export const IMPORT_SKIP_LABELS_EN: Record<ImportSkipReason, string> = {
   already_imported: "Already imported (same source URL or row hash)",
   duplicate_in_file: "Duplicate within the CSV file",
   duplicate_in_db: "Already in database (same institution + subject + stage + role)",
+  school_not_found: "Institution not found in schools table",
 };
 
 export type ImportStats = {

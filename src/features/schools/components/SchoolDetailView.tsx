@@ -16,8 +16,8 @@ import { whatsappHref } from "@/lib/whatsapp";
 import { useVacancyMatches } from "@/features/matching/hooks/useVacancyMatches";
 import WhatsAppTemplateMenu from "@/components/ui/WhatsAppTemplateMenu";
 import {
-  SCHOOL_WHATSAPP_TEMPLATES,
   areaValue,
+  jobTitleValue,
   stageValue,
   subjectValue,
   type WhatsAppPlaceholderValues,
@@ -47,6 +47,7 @@ export default function SchoolDetailView() {
     subject: subjectValue(vacancy.subject, lang),
     stage: stageValue(vacancy.educationStage, lang),
     area: areaValue(vacancy.school.city, vacancy.school.district, lang) || (vacancy.location ?? ""),
+    vacancy_title: jobTitleValue(vacancy.subject, vacancy.educationStage, lang),
     count: vacancyMatches ? vacancyMatches.matching.length : undefined,
   };
 
@@ -55,10 +56,10 @@ export default function SchoolDetailView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white"><Link href={`/institutions/${vacancy.school.id}`} className="hover:text-teal-200">{vacancy.school.name}</Link></h1>
         <div className="flex flex-wrap gap-2">
-          <WhatsAppTemplateMenu phone={vacancy.school.phone} templates={SCHOOL_WHATSAPP_TEMPLATES} values={waValues} />
+          <WhatsAppTemplateMenu phone={vacancy.school.phone} audience="school" values={waValues} />
           <Button variant="outline" onClick={() => setMatchesOpen(true)}>{ar ? "المطابقات" : "Matches"}</Button>
-          <Button variant="outline" onClick={() => router.push(`/schools/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
-          <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/schools") }); }}>
+          <Button variant="outline" onClick={() => router.push(`/requests/${id}/edit`)}>{ar ? "تعديل" : "Edit"}</Button>
+          <Button variant="ghost" onClick={() => { if (confirm(ar ? "حذف الطلب؟" : "Delete request?")) del.mutate(vacancy.id, { onSuccess: () => router.push("/requests") }); }}>
             {ar ? "حذف" : "Delete"}
           </Button>
         </div>

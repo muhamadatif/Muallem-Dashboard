@@ -4,6 +4,7 @@ import { decodeSubjects, subjectLabel } from "@/lib/subjects";
 import { decodeStages, stageOptionLabel } from "@/lib/stages";
 
 export type TemplateLang = "ar" | "en";
+export type TemplateAudience = "teacher" | "school";
 
 export type WhatsAppTemplate = {
   id: string;
@@ -11,110 +12,202 @@ export type WhatsAppTemplate = {
   label_en: string;
   body_ar: string;
   body_en: string;
-  /** Optional alternate body when required placeholders (e.g. count) are unavailable. */
-  fallback_ar?: string;
-  fallback_en?: string;
-  /** Placeholder keys that select fallback_* when empty/zero instead of using the primary body. */
-  requires?: string[];
+};
+
+export type StoredWhatsAppTemplate = WhatsAppTemplate & {
+  audience: TemplateAudience;
+  sortOrder: number;
+  isActive: boolean;
+  updatedAt?: string | Date;
+};
+
+export type WhatsAppTemplateInput = WhatsAppTemplate & {
+  audience: TemplateAudience;
+  sortOrder?: number;
+  isActive?: boolean;
 };
 
 export type WhatsAppPlaceholderValues = Record<string, string | number | null | undefined>;
 
-export const TEACHER_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
+/** Placeholders that have real record values on each audience's detail pages. */
+export const ALLOWED_PLACEHOLDERS: Record<TemplateAudience, readonly string[]> = {
+  teacher: ["teacher_name", "subject", "area", "stage", "school_name", "vacancy_title", "sender_name"],
+  school: ["subject", "area", "stage", "vacancy_title", "count", "school_name", "sender_name"],
+};
+
+/** Test teacher record used for the live preview in the settings edit form. */
+export const PREVIEW_VALUES: WhatsAppPlaceholderValues = {
+  teacher_name: "صلاح إبراهيم عطية موسي",
+  sender_name: "مُعلِّم",
+  school_name: "Mansoura College British School",
+  subject: "اللغة العربية",
+  stage: "ابتدائي",
+  area: "القاهرة - مدينة نصر",
+  vacancy_title: "اللغة العربية - ابتدائي",
+  count: 4,
+};
+
+export type TemplateValidationError = {
+  field: "ar" | "en";
+  reason: "unbalanced" | "unknown";
+  placeholder?: string;
+};
+
+/** Reject unknown placeholders and unbalanced / nested [[ ]] blocks in both locales. */
+export function validateWhatsAppTemplate(
+  template: Pick<WhatsAppTemplate, "body_ar" | "body_en">,
+  audience: TemplateAudience,
+): TemplateValidationError | null {
+  const allowed = new Set(ALLOWED_PLACEHOLDERS[audience]);
+  for (const field of ["ar", "en"] as const) {
+    const body = field === "ar" ? template.body_ar : template.body_en;
+    let depth = 0;
+    for (let i = 0; i < body.length; i++) {
+      if (body.startsWith("[[", i)) {
+        depth++;
+        i++;
+      } else if (body.startsWith("]]", i)) {
+        depth--;
+        if (depth < 0) return { field, reason: "unbalanced" };
+        i++;
+      }
+    }
+    if (depth !== 0) return { field, reason: "unbalanced" };
+    for (const match of body.matchAll(/\{([^{}]*)\}/g)) {
+      if (!allowed.has(match[1])) return { field, reason: "unknown", placeholder: match[1] };
+    }
+  }
+  return null;
+}
+
+/** Built-in defaults (also used by "Restore defaults", first-run seeding and the SQL migration). */
+export const DEFAULT_TEACHER_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
   {
-    id: "welcome",
+    id: "default-teacher-welcome",
     label_ar: "ترحيب",
     label_en: "Welcome",
-    body_ar: "أهلاً أستاذ {teacher_name}، أنا {sender_name} من {school_name}. شفنا ملفك على مُعلِّم وحابين نتكلم معاك.",
-    body_en: "Hi {teacher_name}, I'm {sender_name} from {school_name}. We saw your profile on Muallem and would love to chat.",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. أنا من فريق مُعلِّم، وصلنا ملفك وشكرًا لثقتك فينا. هنراجعه بعناية ولو فيه وظيفة مناسبة ليك هنكلمك على نفس الرقم ده. بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. I'm from the Muallem team — we received your profile and thank you for trusting us. We'll review it carefully and contact you on this same number if a suitable job comes up. Wishing you a lovely day, God willing.",
   },
   {
-    id: "nominate",
+    id: "default-teacher-nominate",
     label_ar: "ترشيح لوظيفة",
-    label_en: "Nominate",
-    body_ar: "عندنا وظيفة {subject} لـ{stage} في {area}، تحب أرشحك ليها؟",
-    body_en: "We have an opening for {subject} for {stage} in {area}. Would you like me to nominate you?",
+    label_en: "Job nomination",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. أنا من فريق مُعلِّم، عندنا وظيفة {subject} [[في {area}]] وحسّينا إنها تناسبك. تحب نرشحك ليها؟ بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. I'm from the Muallem team — we have a {subject} opening [[in {area}]] and we think it could be a great fit for you. Would you like us to nominate you? Wishing you a lovely day, God willing.",
   },
   {
-    id: "cv",
+    id: "default-teacher-cv",
     label_ar: "طلب السيرة الذاتية",
-    label_en: "CV",
-    body_ar: "ممكن تبعتلنا السيرة الذاتية PDF؟",
-    body_en: "Could you send us your CV as a PDF?",
+    label_en: "CV request",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. محتاجين منك خدمة صغيرة: السيرة الذاتية PDF عشان نكمّل ملفك ونرشحك للمدارس، وشكرًا لتعاونك. بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. Could you do us a small favour and send your CV as a PDF so we can complete your profile and nominate you to schools? Thanks for your cooperation. Wishing you a lovely day, God willing.",
   },
   {
-    id: "interview",
+    id: "default-teacher-interview",
     label_ar: "مقابلة أونلاين",
-    label_en: "Interview",
-    body_ar: "نحدد مقابلة قصيرة أونلاين، إيه الأوقات المناسبة ليك؟",
-    body_en: "Can we set up a short online interview? What times suit you?",
+    label_en: "Online interview",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. حابين نتعرف عليك أكتر في مقابلة قصيرة أونلاين، إيه الأوقات اللي تناسبك؟ بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. We'd love to get to know you better in a short online interview — what times work best for you? Wishing you a lovely day, God willing.",
   },
   {
-    id: "questions",
+    id: "default-teacher-questions",
     label_ar: "البدء والراتب",
-    label_en: "Questions",
-    body_ar: "محتاج أعرف حاجتين: متاح تبدأ إمتى، والراتب المتوقع.",
-    body_en: "Quick question: when can you start, and what's your expected salary?",
+    label_en: "Start date & salary",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. سؤالين بس قبل الترشيح: تقدر تبدأ إمتى، والراتب المتوقع كام؟ شكرًا لتفهّمك. بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. Just two quick questions before nominating you: when can you start, and what salary are you expecting? Thanks for your understanding. Wishing you a lovely day, God willing.",
   },
   {
-    id: "follow-up",
+    id: "default-teacher-follow-up",
     label_ar: "متابعة",
     label_en: "Follow-up",
-    body_ar: "بتابع معاك بخصوص {vacancy_title}، في أي مستجدات من ناحيتك؟",
-    body_en: "Following up with you about {vacancy_title}. Any updates on your side?",
+    body_ar: "السلام عليكم أستاذ {teacher_name}، إن شاء الله تكون بخير يا فندم. بتابع معاك بخصوص {subject}، ولو محتاج أي حاجة أنا تحت أمرك. بنتمنالك يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, Mr. {teacher_name}, hope you're doing well. Following up with you about {subject}, and if you need anything at all, I'm at your service. Wishing you a lovely day, God willing.",
   },
 ];
 
-export const SCHOOL_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
+export const DEFAULT_SCHOOL_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
   {
-    id: "welcome",
+    id: "default-school-welcome",
     label_ar: "ترحيب",
     label_en: "Welcome",
-    body_ar: "أهلاً، أنا {sender_name} من مُعلِّم.",
-    body_en: "Hello, this is {sender_name} from Muallem.",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، حساب المدرسة اتفعّل، وأي حاجة تحتاجوها في نشر وظيفة أو استيراد مدرسين إحنا تحت أمركم. بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — your school account is now active, and whenever you need help posting a job or importing teachers, we're at your service. Wishing you a lovely day, God willing.",
   },
   {
-    id: "chase",
-    label_ar: "متابعة الإعلان",
-    label_en: "Chase",
-    body_ar: "إعلان وظيفة {subject} لسه مفتوح؟ عندنا مدرسين مناسبين ليه.",
-    body_en: "Is the {subject} job ad still open? We have suitable teachers for it.",
+    id: "default-school-chase",
+    label_ar: "متابعة إعلان",
+    label_en: "Job follow-up",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، حابين نتطمن: إعلان وظيفة {subject} لسه مفتوح؟ عندنا مدرسين مناسبين ليه. بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — just checking in: is the {subject} job posting still open? We have suitable teachers for it. Wishing you a lovely day, God willing.",
   },
   {
-    id: "propose",
-    label_ar: "اقتراح مدرسين",
-    label_en: "Propose",
-    body_ar: "عندنا {count} مدرسين لمادة {subject} في {area}، تحب أبعتلك ملفاتهم؟",
-    body_en: "We have {count} teachers for {subject} in {area}. Would you like me to send you their profiles?",
-    fallback_ar: "عندنا مدرسين لمادة {subject} في {area}، تحب أبعتلك ملفاتهم؟",
-    fallback_en: "We have teachers for {subject} in {area}. Would you like me to send you their profiles?",
-    requires: ["count"],
+    id: "default-school-propose",
+    label_ar: "ترشيح مرشحين",
+    label_en: "Propose candidates",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، عندنا {count} مدرسين لمادة {subject} [[في {area}]]، تحبوا نبعتلكم ملفاتهم؟ بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — we have {count} teachers for {subject} [[in {area}]], would you like us to send you their profiles? Wishing you a lovely day, God willing.",
   },
   {
-    id: "confirm",
-    label_ar: "تأكيد بيانات المدرسة",
-    label_en: "Confirm",
-    body_ar: "محتاجين نتأكد من بيانات المدرسة عشان الإعلان يظهر صح.",
-    body_en: "We need to confirm the school details so the job ad shows correctly.",
+    id: "default-school-match",
+    label_ar: "مطابقة",
+    label_en: "Match",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، فيه مدرس مطابق لإعلان {vacancy_title}، تحبوا نبعتلكم ملفه؟ بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — we have a teacher who matches your {vacancy_title} posting, would you like us to send you their profile? Wishing you a lovely day, God willing.",
+  },
+  {
+    id: "default-school-confirm",
+    label_ar: "تأكيد بيانات",
+    label_en: "Confirm details",
+    body_ar: "السلام عليكم، إن شاء الله تكونوا بخير يا فندم. أنا من فريق مُعلِّم، محتاجين نتأكد من بيانات المدرسة عشان الإعلان يظهر صح، وشكرًا لتعاونكم. بنتمنالكم يوم سعيد بإذن الله.",
+    body_en: "Peace be upon you, hope you're all doing well. I'm from the Muallem team — we need to verify the school details so the job posting appears correctly, and thank you for your cooperation. Wishing you a lovely day, God willing.",
   },
 ];
 
-const PLACEHOLDER_RE = /\{([a-z_]+)\}/g;
+/** sort_order is 1-based per audience, matching the numbered lists in the spec. */
+export const DEFAULT_WHATSAPP_TEMPLATES: StoredWhatsAppTemplate[] = [
+  ...DEFAULT_TEACHER_WHATSAPP_TEMPLATES.map((tpl, i): StoredWhatsAppTemplate => ({
+    ...tpl,
+    audience: "teacher",
+    sortOrder: i + 1,
+    isActive: true,
+  })),
+  ...DEFAULT_SCHOOL_WHATSAPP_TEMPLATES.map((tpl, i): StoredWhatsAppTemplate => ({
+    ...tpl,
+    audience: "school",
+    sortOrder: i + 1,
+    isActive: true,
+  })),
+];
 
-/** Prepositions that bind directly to a placeholder; their whole phrase drops when the value is empty. */
+export const TEACHER_WHATSAPP_TEMPLATES = DEFAULT_TEACHER_WHATSAPP_TEMPLATES;
+export const SCHOOL_WHATSAPP_TEMPLATES = DEFAULT_SCHOOL_WHATSAPP_TEMPLATES;
+
+const PLACEHOLDER_RE = /\{([a-z_]+)\}/g;
+const OPTIONAL_SPAN_RE = /\[\[([\s\S]*?)\]\]/g;
+
+/** Words that bind directly to a placeholder; their whole phrase drops when the value is empty. */
 const PREP_SPLIT_RE =
-  /(?:^|[\s،,.؟?!—])(?:بخصوص|لمادة|في|من|إلى|عن|على|لـ|بـ|from|for|in|to|of|at|about|with)[ \t]*(?=\{)/gi;
+  /(?:^|[\s،,.؟?!—])(?:بخصوص|لمادة|لإعلان|لوظيفة|إعلان|وظيفة|في|من|إلى|عن|على|لـ|بـ|from|for|in|to|of|at|about|with|opening|job|vacancy)[ \t]*(?=\{)/gi;
 
 const CLAUSE_RE = /[^،,.؟?!;—\n]+[،,.؟?!;—\n]*/g;
 const CLAUSE_PARTS_RE = /^([^،,.؟?!;—\n]*)([،,.؟?!;—\n]*)$/;
 
 const EMPTY_STRINGS = new Set(["", "غير محدد", "not specified", "unspecified", "—"]);
 
+const UNSPECIFIED_SPAN_RE =
+  /(?:^|[\s،,|/])(?:غير محدد|not specified|unspecified)(?:\s*[-–—]\s*)?|(?:\s*[-–—]\s*)?(?:غير محدد|not specified|unspecified)(?=$|[\s،,|/])/gi;
+
 const cleanValue = (value: string | number | null | undefined): string => {
   if (value === null || value === undefined) return "";
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
   const text = value.replace(/\s+/g, " ").trim();
-  return EMPTY_STRINGS.has(text.toLowerCase()) ? "" : text;
+  if (EMPTY_STRINGS.has(text.toLowerCase())) return "";
+  return text
+    .replace(UNSPECIFIED_SPAN_RE, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s،,.؟?!;:\-–—]+|[\s،,.؟?!;:\-–—]+$/g, "")
+    .trim();
 };
 
 const isFilled = (value: string | number | null | undefined): boolean => {
@@ -152,9 +245,10 @@ function resolveChunk(chunk: string, values: Record<string, string>): string {
 }
 
 /**
- * Fill placeholders from record values. Prepositional phrases (من {x}، في {x}، لـ{x}، from {x}…)
- * drop as a unit when their placeholder is empty; bare placeholders drop in place. Clauses that
- * become empty drop together with their punctuation so no dangling preposition or "غير محدد" appears.
+ * Fill placeholders from record values.
+ * - `[[...]]` marks an optional phrase: dropped entirely if any placeholder inside is empty, unwrapped otherwise.
+ * - Prepositional/noun phrases (من {x}، في {x}، لـ{x}، بخصوص {x}، وظيفة {x}، from {x}…) drop as a unit when empty.
+ * - Bare placeholders drop in place; clauses that become empty drop together with their punctuation.
  */
 export function resolveTemplateBody(body: string, values: WhatsAppPlaceholderValues): string {
   const normalized: Record<string, string> = {};
@@ -162,7 +256,11 @@ export function resolveTemplateBody(body: string, values: WhatsAppPlaceholderVal
     normalized[key] = isFilled(values[key]) ? cleanValue(values[key]) : "";
   }
 
-  const clauses = body.match(CLAUSE_RE) ?? [];
+  const expanded = body.replace(OPTIONAL_SPAN_RE, (_all, inner: string) =>
+    (inner.match(PLACEHOLDER_RE) ?? []).some((token) => normalized[token.slice(1, -1)] === "") ? "" : inner,
+  );
+
+  const clauses = expanded.match(CLAUSE_RE) ?? [];
   const out: string[] = [];
   for (const part of clauses) {
     const parts = CLAUSE_PARTS_RE.exec(part);
@@ -174,15 +272,10 @@ export function resolveTemplateBody(body: string, values: WhatsAppPlaceholderVal
     const kept: string[] = [];
     for (const chunk of chunks) {
       if (chunk.prepositional) {
-        const missing = (chunk.text.match(PLACEHOLDER_RE) ?? []).some((token) => {
-          const key = token.slice(1, -1);
-          return normalized[key] === "";
-        });
+        const missing = (chunk.text.match(PLACEHOLDER_RE) ?? []).some((token) => normalized[token.slice(1, -1)] === "");
         if (missing) continue;
-        kept.push(resolveChunk(chunk.text, normalized));
-      } else {
-        kept.push(resolveChunk(chunk.text, normalized));
       }
+      kept.push(resolveChunk(chunk.text, normalized));
     }
 
     const text = kept
@@ -190,10 +283,14 @@ export function resolveTemplateBody(body: string, values: WhatsAppPlaceholderVal
       .replace(/[ \t]+/g, " ")
       .replace(/[ \t]+([،,.؟?!;:])/g, "$1")
       .trim();
-    if (!text) continue;
+    if (!text || /^(عندنا|لدينا|we have)$/i.test(text.replace(/[،,.؟?!;:\s]+$/g, "").trim())) continue;
     out.push(delim === "—" ? `${text} —` : `${text}${delim}`);
   }
-  return out.join(" ").replace(/\s+([،,.؟?!;:])/g, "$1").trim();
+  return out
+    .join(" ")
+    .replace(/\s+([،,.؟?!;:])/g, "$1")
+    .replace(/\s+—/g, " —")
+    .trim();
 }
 
 export function renderWhatsAppTemplate(
@@ -201,11 +298,7 @@ export function renderWhatsAppTemplate(
   values: WhatsAppPlaceholderValues,
   lang: TemplateLang,
 ): string {
-  const primary = lang === "ar" ? template.body_ar : template.body_en;
-  const fallback = lang === "ar" ? template.fallback_ar : template.fallback_en;
-  const missingRequired = (template.requires ?? []).some((key) => !isFilled(values[key]));
-  const source = missingRequired && fallback ? fallback : primary;
-  return resolveTemplateBody(source, values);
+  return resolveTemplateBody(lang === "ar" ? template.body_ar : template.body_en, values);
 }
 
 /** Clean, localized subject label (handles |key| tokens, custom: labels, and legacy aliases). */
@@ -240,8 +333,8 @@ export function areaValue(
   district: string | null | undefined,
   lang: TemplateLang,
 ): string {
-  const c = city ? localName(city.trim(), lang).trim() : "";
-  const d = district ? localName(district.trim(), lang).trim() : "";
+  const c = city ? cleanValue(localName(city.trim(), lang)) : "";
+  const d = district ? cleanValue(localName(district.trim(), lang)) : "";
   return [c, d].filter(Boolean).join(" - ");
 }
 

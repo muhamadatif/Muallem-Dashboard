@@ -15,9 +15,14 @@ export default function MobileNav() {
         className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto"
       >
         {NAV_ITEMS.map((item) => (
-          <Suspense key={item.href} fallback={null}>
-            <NavLink item={item} variant="mobile" />
-          </Suspense>
+          <div key={item.href} className="flex shrink-0 items-center gap-1.5">
+            {item.group === "settings" && (
+              <span className="border-s border-white/10 ps-2 text-xs text-slate-500">{t.nav.settings}</span>
+            )}
+            <Suspense fallback={null}>
+              <NavLink item={item} variant="mobile" />
+            </Suspense>
+          </div>
         ))}
       </nav>
       <button

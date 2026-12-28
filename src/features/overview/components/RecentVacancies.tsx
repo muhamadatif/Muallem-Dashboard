@@ -13,7 +13,7 @@ export default function RecentVacancies({ vacancies }: { vacancies: RecentVacanc
     <GlassCard className="flex flex-col gap-4 p-5 sm:p-6">
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-white">{t.overview.newestVacancies}</h2>
-        <Link href="/schools" className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm text-teal-200 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60">
+        <Link href="/requests" className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm text-teal-200 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60">
           {t.common.viewAll} <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </div>

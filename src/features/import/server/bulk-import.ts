@@ -279,6 +279,7 @@ const emptyReasons = (): Record<ImportSkipReason, number> => ({
   already_imported: 0,
   duplicate_in_file: 0,
   duplicate_in_db: 0,
+  school_not_found: 0,
 });
 
 /**
@@ -384,7 +385,12 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     seenInFileKeys.add(inFileKey);
 
     const signature = vacancySignature(subject.encoded, stage.encoded, roleSignature);
-    const schoolIds = schoolIdsByNormName.get(normInstitution) ?? [];
+    const schoolIds = schoolIdsByNormName.get(normInstitution) ?? new Set<string>();
+    if (schoolIds.size === 0) {
+      byReason.school_not_found++;
+      skippedTotal++;
+      continue;
+    }
     const duplicateInDb = [...schoolIds].some((id) => existingSignaturesBySchool.get(id)?.has(signature));
     if (duplicateInDb) {
       byReason.duplicate_in_db++;

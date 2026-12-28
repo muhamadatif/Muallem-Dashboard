@@ -13,7 +13,6 @@ import { useVerifyTeacher } from "@/features/teachers/hooks/useVerifyTeacher";
 import { formatSubjects } from "@/lib/subjects";
 import WhatsAppTemplateMenu from "@/components/ui/WhatsAppTemplateMenu";
 import {
-  TEACHER_WHATSAPP_TEMPLATES,
   areaValue,
   jobTitleValue,
   stageValue,
@@ -64,7 +63,7 @@ export default function TeacherDetailView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{teacher.fullName}</h1>
         <div className="flex flex-wrap gap-2">
-          <WhatsAppTemplateMenu phone={teacher.phone} templates={TEACHER_WHATSAPP_TEMPLATES} values={waValues} />
+          <WhatsAppTemplateMenu phone={teacher.phone} audience="teacher" values={waValues} />
           <Button variant="outline" disabled={verify.isPending} onClick={() => verify.mutate({ id: teacher.id, verified: !teacher.verified })}>
             {teacher.verified ? t.teachers.unverify : t.teachers.verify}
           </Button>
@@ -104,7 +103,7 @@ export default function TeacherDetailView() {
             {teacher.matches.map((m) => (
               <div key={m.id} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <Link href={`/schools/${m.vacancyId}`} className="font-semibold text-white hover:text-teal-200">{m.label}</Link>
+                  <Link href={`/requests/${m.vacancyId}`} className="font-semibold text-white hover:text-teal-200">{m.label}</Link>
                   <p className="text-sm text-slate-200">{jobTitle(m.sublabel, m.stage, lang)}</p>
                   <p className="text-xs text-slate-400">{placeLabel(m.city, m.district, lang)}</p>
                   <p className="text-xs text-slate-500">
@@ -132,7 +131,7 @@ export default function TeacherDetailView() {
                   <p className="text-xs text-slate-400">{placeLabel(s.city ?? "", s.district ?? null, lang)}</p>
                 </div>
                 <Link
-                  href={`/schools/${s.id}`}
+                  href={`/requests/${s.id}`}
                   className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-teal-400/40 px-4 text-sm font-semibold text-teal-200 transition hover:bg-teal-400/10"
                 >
                   {ar ? "فتح الوظيفة" : "Open job"}
