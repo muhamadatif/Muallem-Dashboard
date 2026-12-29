@@ -167,11 +167,19 @@ export default function ImportView() {
                 ? "قد ينطبق أكثر من سبب على نفس الصف، لذلك قد يكون مجموع الأسباب أكبر من عدد الصفوف المستبعدة."
                 : "More than one reason may apply to a single row, so the reason counts can exceed the skipped row count."}
             </p>
-            {result.stats.byReason.duplicate_in_file > 0 && result.stats.byReason.duplicate_in_file >= result.stats.created && (
+            {result.skipped && result.skipped.length > 0 && (
+              <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto text-xs text-amber-200/90">
+                {result.skipped.map((s, i) => (
+                  <li key={`${s.rowNumber}-${s.reason}-${i}`}>Row {s.rowNumber}: {labels[s.reason]}</li>
+                ))}
+              </ul>
+            )}
+            {result.stats.byReason.duplicate_in_file + result.stats.byReason.already_imported > 0 &&
+              result.stats.byReason.duplicate_in_file + result.stats.byReason.already_imported >= result.stats.created && (
               <p className="mt-3 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-300">
                 {ar
-                  ? `تحذير: ${result.stats.byReason.duplicate_in_file} صفوف طُويت على نفس المفتاح (مكررة داخل الملف). تحقق من حقول المادة والمرحلة والدور.`
-                  : `Warning: ${result.stats.byReason.duplicate_in_file} rows collapsed onto the same key (duplicate in file). Check subject, stage and role fields.`}
+                  ? `تحذير: ${result.stats.byReason.duplicate_in_file + result.stats.byReason.already_imported} صفوف طُويت على نفس المفتاح (مكررة أو مستوردة من قبل). تحقق من حقول المادة والمرحلة والدور.`
+                  : `Warning: ${result.stats.byReason.duplicate_in_file + result.stats.byReason.already_imported} rows collapsed onto the same key (duplicate or already imported). Check subject, stage and role fields.`}
               </p>
             )}
           </GlassCard>

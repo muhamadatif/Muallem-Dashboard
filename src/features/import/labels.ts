@@ -71,6 +71,7 @@ export type ImportPreviewRow = {
 export type ImportDryRun = {
   stats: ImportStats;
   preview: ImportPreviewRow[];
+  skipped?: { rowNumber: number; reason: ImportSkipReason }[];
 };
 
 export type ImportCommitResult = ImportDryRun & {

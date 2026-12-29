@@ -289,6 +289,7 @@ const emptyReasons = (): Record<ImportSkipReason, number> => ({
 export const prepareBulkImport = async (csvText: string): Promise<{
   stats: ImportStats;
   preview: ImportPreviewRow[];
+  skippedPreview: { rowNumber: number; reason: ImportSkipReason }[];
   entries: PreparedEntry[];
 }> => {
   const rows = parseCsv(csvText);
@@ -322,6 +323,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
   const seenInFileKeys = new Set<string>();
   const byReason = emptyReasons();
   const preview: ImportPreviewRow[] = [];
+  const skippedPreview: { rowNumber: number; reason: ImportSkipReason }[] = [];
   const entries: PreparedEntry[] = [];
   let skippedTotal = 0;
 
@@ -345,7 +347,10 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     const phone = clean(row.phone);
 
     if (reasons.length > 0 || !governorate) {
-      for (const reason of reasons) byReason[reason]++;
+      for (const reason of reasons) {
+        byReason[reason]++;
+        skippedPreview.push({ rowNumber, reason });
+      }
       skippedTotal++;
       continue;
     }
@@ -371,6 +376,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
 
     if (importedKeys.has(naturalKey) || seenNaturalKeys.has(naturalKey)) {
       byReason.already_imported++;
+      skippedPreview.push({ rowNumber, reason: "already_imported" });
       skippedTotal++;
       continue;
     }
@@ -379,6 +385,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     const inFileKey = `${normInstitution}\u0000${normalizeArabic(clean(row.subject_ar))}\u0000${normalizeArabic(clean(row.stage_ar))}\u0000${roleSignature}`;
     if (seenInFileKeys.has(inFileKey)) {
       byReason.duplicate_in_file++;
+      skippedPreview.push({ rowNumber, reason: "duplicate_in_file" });
       skippedTotal++;
       continue;
     }
@@ -388,12 +395,14 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     const schoolIds = schoolIdsByNormName.get(normInstitution) ?? new Set<string>();
     if (schoolIds.size === 0) {
       byReason.school_not_found++;
+      skippedPreview.push({ rowNumber, reason: "school_not_found" });
       skippedTotal++;
       continue;
     }
     const duplicateInDb = [...schoolIds].some((id) => existingSignaturesBySchool.get(id)?.has(signature));
     if (duplicateInDb) {
       byReason.duplicate_in_db++;
+      skippedPreview.push({ rowNumber, reason: "duplicate_in_db" });
       skippedTotal++;
       continue;
     }
@@ -456,13 +465,14 @@ export const prepareBulkImport = async (csvText: string): Promise<{
       byReason,
     },
     preview,
+    skippedPreview,
     entries,
   };
 };
 
 export const dryRunBulkImport = async (csvText: string): Promise<ImportDryRun> => {
-  const { stats, preview } = await prepareBulkImport(csvText);
-  return { stats, preview };
+  const { stats, preview, skippedPreview } = await prepareBulkImport(csvText);
+  return { stats, preview, skipped: skippedPreview };
 };
 
 /** Writes the prepared entries using the same institution reuse rules, then returns live public job count. */
