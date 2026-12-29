@@ -10,7 +10,7 @@ export type InstitutionRecord = {
   city: string;
   district: string | null;
   address: string | null;
-  phone: string;
+  phone: string | null;
   phone2: string | null;
   whatsapp: string | null;
   email: string | null;
@@ -122,7 +122,7 @@ export type InstitutionUpdateInput = Partial<{
   city: string;
   district: string | null;
   address: string | null;
-  phone: string;
+  phone: string | null;
   phone2: string | null;
   whatsapp: string | null;
   email: string | null;
@@ -135,7 +135,7 @@ export type InstitutionUpdateInput = Partial<{
   allStages: boolean;
 }>;
 
-export const createInstitution = async (data: InstitutionUpdateInput & { name: string; city: string; phone: string }): Promise<InstitutionRecord> => {
+export const createInstitution = async (data: InstitutionUpdateInput & { name: string; city: string; phone?: string | null }): Promise<InstitutionRecord> => {
   const school = await prisma.school.create({
     data: {
       name: data.name,
@@ -144,7 +144,7 @@ export const createInstitution = async (data: InstitutionUpdateInput & { name: s
       city: data.city,
       district: data.district ?? null,
       address: data.address ?? null,
-      phone: data.phone,
+      phone: data.phone ?? null,
       phone2: data.phone2 ?? null,
       whatsapp: data.whatsapp ?? null,
       email: data.email ?? null,
@@ -177,7 +177,7 @@ export const updateInstitution = async (id: string, data: InstitutionUpdateInput
       city: data.city ?? undefined,
       district: data.district === undefined ? undefined : data.district,
       address: data.address === undefined ? undefined : data.address,
-      phone: data.phone ?? undefined,
+      phone: data.phone === undefined ? undefined : data.phone,
       phone2: data.phone2 === undefined ? undefined : data.phone2,
       whatsapp: data.whatsapp === undefined ? undefined : data.whatsapp,
       email: data.email === undefined ? undefined : data.email,

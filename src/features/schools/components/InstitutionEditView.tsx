@@ -51,7 +51,7 @@ export default function InstitutionEditView() {
       city: inst.city,
       district: inst.district ?? "",
       address: inst.address ?? "",
-      phone: inst.phone,
+      phone: inst.phone ?? "",
       phone2: inst.phone2 ?? "",
       whatsapp: inst.whatsapp ?? "",
       email: inst.email ?? "",

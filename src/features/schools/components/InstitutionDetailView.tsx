@@ -93,6 +93,7 @@ export default function InstitutionDetailView() {
       <GlassCard className="p-6">
         <h2 className="mb-3 text-sm font-semibold text-slate-200">{ar ? "بيانات التواصل" : "Contacts"}</h2>
         <div className="flex flex-col gap-2 text-sm">
+          {phones.length === 0 && <p className="text-slate-400">{ar ? "غير متوفر" : "Not available"}</p>}
           {phones.map((p) => (
             <div key={p} className="flex flex-wrap items-center gap-2" dir="ltr">
               <a href={`tel:${p.replace(/\s/g, "")}`} className="text-teal-200 hover:underline">{p}</a>

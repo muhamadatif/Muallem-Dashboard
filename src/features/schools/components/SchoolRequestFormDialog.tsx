@@ -72,7 +72,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
         governorate: vacancy.school.city,
         city: vacancy.school.district ?? "",
         contactPerson: vacancy.school.contactPerson ?? "",
-        phone: vacancy.school.phone,
+        phone: vacancy.school.phone ?? "",
         email: vacancy.school.email ?? "",
         subjects: decodeSubjects(vacancy.subject),
         subjectOther: decodeSubjects(vacancy.subject).find((k) => k.startsWith("custom:"))?.slice("custom:".length) ?? "",
@@ -95,7 +95,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
         governorate: prefillSchool.city,
         city: prefillSchool.district ?? "",
         contactPerson: prefillSchool.contactPerson ?? "",
-        phone: prefillSchool.phone,
+        phone: prefillSchool.phone ?? "",
         email: prefillSchool.email ?? "",
       });
     } else {

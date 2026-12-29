@@ -24,7 +24,7 @@ export type MergeSchoolInfo = {
   name: string;
   type: string;
   city: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
   contactPerson: string | null;
   vacancies: number;

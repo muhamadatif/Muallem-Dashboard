@@ -11,7 +11,7 @@ export default function InstitutionImportView() {
   const ar = lang === "ar";
   const [file, setFile] = useState<File | null>(null);
   const [dryRun, setDryRun] = useState<any>(null);
-  const [committed, setCommitted] = useState<{ created: number } | null>(null);
+  const [committed, setCommitted] = useState<{ created: number; missingPhoneCount?: number; missingStageCount?: number } | null>(null);
   const [busy, setBusy] = useState<"dry-run" | "commit" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,11 +65,15 @@ export default function InstitutionImportView() {
             <p>{ar ? `جديدة: ${dryRun.stats.newCount}` : `New: ${dryRun.stats.newCount}`}</p>
             <p>{ar ? `مكررة: ${dryRun.stats.duplicateCount}` : `Duplicates: ${dryRun.stats.duplicateCount}`}</p>
             <p>{ar ? `غير صالحة: ${dryRun.stats.invalidCount}` : `Invalid: ${dryRun.stats.invalidCount}`}</p>
+            <p>{ar ? `بدون هاتف: ${dryRun.stats.missingPhoneCount}` : `Missing phone: ${dryRun.stats.missingPhoneCount}`}</p>
+            <p>{ar ? `بدون مرحلة: ${dryRun.stats.missingStageCount}` : `Missing stage: ${dryRun.stats.missingStageCount}`}</p>
           </div>
         )}
         {committed && (
           <div className="mt-5 rounded-xl border border-teal-400/30 bg-teal-500/10 p-4 text-sm text-teal-100">
             <p className="font-semibold">{ar ? `تمت إضافة ${committed.created} مدرسة.` : `Imported ${committed.created} schools.`}</p>
+            <p className="mt-1">{ar ? `بدون هاتف: ${committed.missingPhoneCount ?? 0}` : `Missing phone: ${committed.missingPhoneCount ?? 0}`}</p>
+            <p className="mt-1">{ar ? `بدون مرحلة: ${committed.missingStageCount ?? 0}` : `Missing stage: ${committed.missingStageCount ?? 0}`}</p>
             <Link href="/institutions/merge" className="mt-2 inline-block text-sm text-teal-200 hover:underline">{ar ? "فتح دمج المكررات" : "Open merge screen"}</Link>
           </div>
         )}

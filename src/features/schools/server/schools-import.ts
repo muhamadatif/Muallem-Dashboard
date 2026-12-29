@@ -3,11 +3,21 @@ import { normalizeArabic } from "@/features/import/server/bulk-import";
 import { governoratesAr, governoratesEn } from "@/lib/governorates";
 
 export type SchoolImportDryRun = {
-  stats: { totalRows: number; newCount: number; duplicateCount: number; invalidCount: number };
+  stats: { totalRows: number; newCount: number; duplicateCount: number; invalidCount: number; missingPhoneCount: number; missingStageCount: number };
   preview: { rowNumber: number; name: string; governorate: string; status: "new" | "duplicate" | "invalid" }[];
 };
 
 const clean = (v?: string) => (v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+
+const normalizePhone = (raw: string): string | null => {
+  const v = raw.trim();
+  if (!v || v === "-") return null;
+  const digits = v.replace(/\D/g, "");
+  if (!digits) return null;
+  if (/^01[0125]\d{8}$/.test(digits)) return digits;
+  if (/^0[2-9]\d{8}$/.test(digits)) return digits;
+  return null;
+};
 
 const normalizeGov = (raw: string): string | null => {
   const n = normalizeArabic(raw);
@@ -62,7 +72,7 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
   const existing = await prisma.school.findMany({ select: { id: true, name: true, city: true } });
   const existingKeys = new Set(existing.map((s) => `${normalizeArabic(s.name)}|${normalizeArabic(s.city)}`));
   const preview: SchoolImportDryRun["preview"] = [];
-  let newCount = 0, duplicateCount = 0, invalidCount = 0;
+  let newCount = 0, duplicateCount = 0, invalidCount = 0, missingPhoneCount = 0, missingStageCount = 0;
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const rowNumber = i + 2;
@@ -74,12 +84,15 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
       preview.push({ rowNumber, name: name || "(empty)", governorate: govRaw, status: "invalid" });
       continue;
     }
-    const { invalid: invalidStages } = parseStages(clean(row.stages));
+    const { invalid: invalidStages, stages, allStages } = parseStages(clean(row.stages));
     if (invalidStages.length > 0) {
       invalidCount++;
       preview.push({ rowNumber, name, governorate: gov, status: "invalid" });
       continue;
     }
+    if (!normalizePhone(clean(row.phone))) missingPhoneCount++;
+    if (stages.length === 0 && !allStages && !clean(row.stages)) missingStageCount++;
+    // also count if stages empty but raw provided? only if raw empty
     const key = `${normalizeArabic(name)}|${normalizeArabic(gov)}`;
     const isDup = existingKeys.has(key);
     if (isDup) duplicateCount++;
@@ -87,17 +100,17 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
     preview.push({ rowNumber, name, governorate: gov, status: isDup ? "duplicate" : "new" });
   }
   return {
-    stats: { totalRows: rows.length, newCount, duplicateCount, invalidCount },
+    stats: { totalRows: rows.length, newCount, duplicateCount, invalidCount, missingPhoneCount, missingStageCount },
     preview: preview.slice(0, 50),
   };
 };
 
-export const commitSchoolImport = async (csvText: string): Promise<{ created: number }> => {
+export const commitSchoolImport = async (csvText: string): Promise<{ created: number; missingPhoneCount: number; missingStageCount: number }> => {
   const { parseCsv } = await import("@/features/import/server/bulk-import");
   const rows = parseCsv(csvText);
   const existing = await prisma.school.findMany({ select: { name: true, city: true } });
   const existingKeys = new Set(existing.map((s) => `${normalizeArabic(s.name)}|${normalizeArabic(s.city)}`));
-  let created = 0;
+  let created = 0, missingPhoneCount = 0, missingStageCount = 0;
   for (const row of rows) {
     const name = clean(row.name);
     const gov = normalizeGov(clean(row.governorate));
@@ -106,6 +119,9 @@ export const commitSchoolImport = async (csvText: string): Promise<{ created: nu
     if (parsedStages.invalid.length > 0) continue;
     const key = `${normalizeArabic(name)}|${normalizeArabic(gov)}`;
     if (existingKeys.has(key)) continue; // skip duplicates on commit
+    const phone = normalizePhone(clean(row.phone));
+    if (!phone) missingPhoneCount++;
+    if (parsedStages.stages.length === 0 && !parsedStages.allStages && !clean(row.stages)) missingStageCount++;
     const { stages, allStages } = parsedStages;
     await prisma.school.create({
       data: {
@@ -115,9 +131,9 @@ export const commitSchoolImport = async (csvText: string): Promise<{ created: nu
         city: gov,
         district: clean(row.area) || null,
         address: clean(row.address) || null,
-        phone: clean(row.phone) || "0000000000",
-        phone2: clean(row.phone2) || null,
-        whatsapp: clean(row.whatsapp) || null,
+        phone,
+        phone2: clean(row.phone2) ? normalizePhone(clean(row.phone2)) : null,
+        whatsapp: clean(row.whatsapp) ? normalizePhone(clean(row.whatsapp)) : null,
         email: clean(row.email) || null,
         website: clean(row.website) || null,
         sourceUrl: clean(row.source_url) || null,
@@ -130,5 +146,5 @@ export const commitSchoolImport = async (csvText: string): Promise<{ created: nu
     existingKeys.add(key);
     created++;
   }
-  return { created };
+  return { created, missingPhoneCount, missingStageCount };
 };

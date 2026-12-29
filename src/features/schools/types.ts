@@ -32,7 +32,7 @@ export type VacancyRecord = {
     city: string;
     district: string | null;
     contactPerson: string | null;
-    phone: string;
+    phone: string | null;
     email: string | null;
     freeHireUsed: boolean;
     freeHireDate: string | null;

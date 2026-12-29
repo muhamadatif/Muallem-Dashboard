@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const text = await file.text();
   if (mode === "commit") {
     const result = await commitSchoolImport(text);
-    return NextResponse.json({ ...result, stats: { created: result.created } });
+    return NextResponse.json({ ...result, stats: { created: result.created, missingPhoneCount: result.missingPhoneCount, missingStageCount: result.missingStageCount } });
   }
   const result = await dryRunSchoolImport(text);
   return NextResponse.json(result);

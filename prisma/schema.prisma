@@ -35,7 +35,7 @@ model School {
   city          String
   district      String?
   address       String?
-  phone         String
+  phone         String?
   phone2        String?
   whatsapp      String?
   email         String?

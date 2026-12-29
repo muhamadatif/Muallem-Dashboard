@@ -137,7 +137,7 @@ export default function InstitutionsView() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-slate-300">{placeLabel(inst.city, inst.district, lang)}</td>
-                  <td className="px-6 py-4 text-slate-300" dir="ltr">{inst.phone}</td>
+                  <td className="px-6 py-4 text-slate-300" dir="ltr">{inst.phone ?? (ar ? "غير متوفر" : "Not available")}</td>
                   <td className="px-6 py-4 text-slate-300">{inst.openRequestCount}</td>
                 </tr>
               ))}
