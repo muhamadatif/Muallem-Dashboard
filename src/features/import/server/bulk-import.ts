@@ -352,7 +352,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
 
     const subject = mapSubject(row.subject_ar, row.role);
     const stage = mapStages(row.stage_ar);
-    const { city, area, address } = normalizeCityArea(governorate, row.city_area);
+    const { city, area, address } = normalizeCityArea(governorate, clean(row.city_area));
     const sensitive = [normInstitution, normalizeArabic(clean(row.source)), normalizeArabic(clean(row.source_url))].filter(
       (token) => token.length >= 3,
     );
