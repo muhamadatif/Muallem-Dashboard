@@ -330,7 +330,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
     const rowNumber = index + 2; // header is row 1
     const reasons: ImportSkipReason[] = [];
 
-    if (normalizeArabic(row.status) === "already on site") reasons.push("already_on_site");
+    if (normalizeArabic(clean(row.status)) === "already on site") reasons.push("already_on_site");
 
     const institutionName = clean(row.school_internal);
     const normInstitution = normalizeArabic(institutionName);

@@ -34,6 +34,13 @@ const normalizeGov = (raw: string): string | null => {
 const STAGE_ALIASES: Record<string, string> = {
   nursery: "nursery",
   "حضانة": "nursery",
+  "رياض أطفال": "nursery",
+  "رياض الأطفال": "nursery",
+  kg: "nursery",
+  "k.g.": "nursery",
+  kindergarten: "nursery",
+  preschool: "nursery",
+  eyfs: "nursery",
   primary: "primary",
   "ابتدائي": "primary",
   prep: "prep",
@@ -41,12 +48,18 @@ const STAGE_ALIASES: Record<string, string> = {
   "إعدادي": "prep",
   secondary: "secondary",
   "ثانوي": "secondary",
+  college: "college",
+  "كلية": "college",
   all: "all",
   "all stages": "all",
   "جميع": "all",
   "جميع المراحل": "all",
   "كل": "all",
   "كل المراحل": "all",
+  "غير محدد": "unspecified",
+  "المرحلة غير محددة": "unspecified",
+  "not specified": "unspecified",
+  unspecified: "unspecified",
 };
 
 const mapStage = (token: string): string | null => {
