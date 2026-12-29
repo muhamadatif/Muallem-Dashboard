@@ -16,7 +16,7 @@ const createSchema = z.object({
   phone2: z.string().trim().transform((v) => { const d = v.replace(/\D/g, ""); return d === "" ? null : d; }).pipe(z.string().max(20).nullable()).optional(),
   whatsapp: z.string().trim().transform((v) => { const d = v.replace(/\D/g, ""); return d === "" ? null : d; }).pipe(z.string().max(20).nullable()).optional(),
   email: z.string().trim().max(120).nullable().optional(),
-  website: z.string().trim().max(300).nullable().optional(),
+  website: z.string().trim().transform((v) => v === "" ? null : v).pipe(z.string().max(300).nullable()).optional(),
   contactPerson: z.string().trim().max(120).nullable().optional(),
   sourceUrl: z.string().trim().max(500).nullable().optional(),
   verified: z.boolean().optional(),
