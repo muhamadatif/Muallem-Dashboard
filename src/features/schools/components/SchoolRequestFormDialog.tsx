@@ -51,12 +51,15 @@ type Form = typeof EMPTY_FORM;
 
 export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMode = false, prefillSchool = null }: Props) {
   const { t, lang } = useLang();
+  const ar = lang === "ar";
   const router = useRouter();
   const c = t.create;
   const f = t.filters;
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
+  const [summary, setSummary] = useState<string[]>([]);
+  const [dirty, setDirty] = useState(false);
   const create = useCreateSchoolRequest();
   const updateMut = useUpdateSchoolRequest();
   const pending = create.isPending || updateMut.isPending;
@@ -102,21 +105,26 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
       setForm(EMPTY_FORM);
     }
     setErrors({});
+    setSummary([]);
     setServerError("");
+    setDirty(false);
   }, [open, vacancy, prefillSchool]);
 
-  const update = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
+  const update = (patch: Partial<Form>) => { setDirty(true); setForm((current) => ({ ...current, ...patch })); };
 
   const reset = useCallback(() => {
     setForm(EMPTY_FORM);
     setErrors({});
+    setSummary([]);
     setServerError("");
+    setDirty(false);
     create.reset();
     updateMut.reset();
-  }, [create, update]);
+  }, [create, update, updateMut]);
 
   const handleClose = () => {
-    if (create.isPending) return;
+    if (create.isPending || updateMut.isPending) return;
+    if (dirty && !confirm(ar ? "تجاهل التعديلات؟" : "Discard changes?")) return;
     reset();
     onClose();
   };
@@ -126,8 +134,14 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
     const parsed = schoolRequestSchema.safeParse(form);
     if (!parsed.success) {
       setErrors(issuesToFieldErrors(parsed.error.issues, { required: c.required, invalid: c.invalid }));
+      const fieldLabels: Record<string, string> = ar
+        ? { schoolName: "اسم المدرسة", governorate: "المحافظة", city: "المنطقة", phone: "الهاتف", subjects: "المواد", educationStage: "المراحل", location: "الموقع", subjectOther: "مادة أخرى" }
+        : { schoolName: "School name", governorate: "Governorate", city: "Area", phone: "Phone", subjects: "Subjects", educationStage: "Stages", location: "Location", subjectOther: "Other subject" };
+      const missing = [...new Set(parsed.error.issues.map((i) => String(i.path[0] ?? "")).filter(Boolean))].map((f) => fieldLabels[f] ?? f);
+      setSummary(missing);
       return;
     }
+    setSummary([]);
     setErrors({});
     setServerError("");
     if (isEdit && vacancy) {
@@ -353,6 +367,14 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
             />
           </FormField>
 
+          {summary.length > 0 && (
+            <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              <p className="font-semibold">{ar ? "حقول مطلوبة:" : "Required fields:"}</p>
+              <ul className="mt-1 list-disc ps-5">
+                {summary.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
+          )}
           {serverError && (
             <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
               {serverError}

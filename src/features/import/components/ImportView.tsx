@@ -167,6 +167,13 @@ export default function ImportView() {
                 ? "قد ينطبق أكثر من سبب على نفس الصف، لذلك قد يكون مجموع الأسباب أكبر من عدد الصفوف المستبعدة."
                 : "More than one reason may apply to a single row, so the reason counts can exceed the skipped row count."}
             </p>
+            {result.stats.byReason.duplicate_in_file > 0 && result.stats.byReason.duplicate_in_file >= result.stats.created && (
+              <p className="mt-3 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-300">
+                {ar
+                  ? `تحذير: ${result.stats.byReason.duplicate_in_file} صفوف طُويت على نفس المفتاح (مكررة داخل الملف). تحقق من حقول المادة والمرحلة والدور.`
+                  : `Warning: ${result.stats.byReason.duplicate_in_file} rows collapsed onto the same key (duplicate in file). Check subject, stage and role fields.`}
+              </p>
+            )}
           </GlassCard>
 
           <GlassCard className="p-6">

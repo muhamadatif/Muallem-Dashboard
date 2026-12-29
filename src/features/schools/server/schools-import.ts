@@ -12,8 +12,10 @@ const clean = (v?: string) => (v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/
 const normalizePhone = (raw: string): string | null => {
   const v = raw.trim();
   if (!v || v === "-") return null;
-  const digits = v.replace(/\D/g, "");
+  let digits = v.replace(/\D/g, "");
   if (!digits) return null;
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("20") && digits.length >= 11) digits = "0" + digits.slice(2);
   if (/^01[0125]\d{8}$/.test(digits)) return digits;
   if (/^0[2-9]\d{8}$/.test(digits)) return digits;
   return null;
@@ -53,15 +55,32 @@ const mapStage = (token: string): string | null => {
 };
 
 const parseStages = (raw: string): { stages: string[]; allStages: boolean; invalid: string[] } => {
-  const tokens = raw.split(/[;،,]/).map((x) => x.trim()).filter(Boolean);
+  const topTokens = raw.split(/[;،,]/).map((x) => x.trim()).filter(Boolean);
   const stages = new Set<string>();
   let allStages = false;
   const invalid: string[] = [];
-  for (const tok of tokens) {
-    const k = mapStage(tok);
-    if (k === "all") allStages = true;
-    else if (k) stages.add(k);
-    else invalid.push(tok);
+  for (const tok of topTokens) {
+    const direct = mapStage(tok);
+    if (direct) {
+      if (direct === "all") allStages = true;
+      else stages.add(direct);
+      continue;
+    }
+    const subTokens = tok.split(/[\s\-–—]+/).map((x) => x.trim()).filter(Boolean);
+    if (subTokens.length <= 1) {
+      invalid.push(tok);
+      continue;
+    }
+    let allValid = true;
+    for (const sub of subTokens) {
+      const k = mapStage(sub);
+      if (!k) { allValid = false; invalid.push(sub); }
+      else if (k === "all") allStages = true;
+      else stages.add(k);
+    }
+    if (!allValid) {
+      // keep invalid tokens already pushed
+    }
   }
   return { stages: [...stages], allStages, invalid };
 };
