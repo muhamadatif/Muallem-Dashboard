@@ -22,7 +22,7 @@ export const schoolRequestSchema = z
     governorate: governorateSchema,
     city: z.string().trim().min(1).max(100),
     contactPerson: z.string().trim().max(120),
-    phone: z.union([phoneSchema, z.literal("")]).transform((v) => (v === "" ? null : v)),
+    phone: z.union([phoneSchema, z.literal(""), z.null()]).transform((v) => (v === "" ? null : v)),
     email: emailSchema,
     subjects: z.array(subjectKeySchema).min(1).max(SUBJECT_KEYS.length + 10),
     subjectOther: z.string().trim().max(60).optional().default(""),
