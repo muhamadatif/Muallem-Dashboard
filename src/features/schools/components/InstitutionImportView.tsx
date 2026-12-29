@@ -74,6 +74,13 @@ export default function InstitutionImportView() {
                 ))}
               </ul>
             )}
+            {dryRun.preview.filter((r: any) => r.warning).length > 0 && (
+              <ul className="mt-2 text-xs text-amber-300">
+                {dryRun.preview.filter((r: any) => r.warning).map((r: any) => (
+                  <li key={r.rowNumber}>Row {r.rowNumber}: {r.warning}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {committed && (

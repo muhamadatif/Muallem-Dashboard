@@ -3,8 +3,8 @@ import { normalizeArabic } from "@/features/import/server/bulk-import";
 import { governoratesAr, governoratesEn } from "@/lib/governorates";
 
 export type SchoolImportDryRun = {
-  stats: { totalRows: number; newCount: number; duplicateCount: number; invalidCount: number; missingPhoneCount: number; missingStageCount: number };
-  preview: { rowNumber: number; name: string; governorate: string; status: "new" | "duplicate" | "invalid"; error?: string }[];
+  stats: { totalRows: number; newCount: number; duplicateCount: number; invalidCount: number; missingPhoneCount: number; missingStageCount: number; warningCount: number };
+  preview: { rowNumber: number; name: string; governorate: string; status: "new" | "duplicate" | "invalid"; error?: string; warning?: string }[];
 };
 
 const clean = (v?: string) => (v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
@@ -91,7 +91,7 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
   const existing = await prisma.school.findMany({ select: { id: true, name: true, city: true } });
   const existingKeys = new Set(existing.map((s) => `${normalizeArabic(s.name)}|${normalizeArabic(s.city)}`));
   const preview: SchoolImportDryRun["preview"] = [];
-  let newCount = 0, duplicateCount = 0, invalidCount = 0, missingPhoneCount = 0, missingStageCount = 0;
+  let newCount = 0, duplicateCount = 0, invalidCount = 0, missingPhoneCount = 0, missingStageCount = 0, warningCount = 0;
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const rowNumber = i + 2;
@@ -109,17 +109,26 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
       preview.push({ rowNumber, name, governorate: gov, status: "invalid", error: `stages: ${invalidStages.join(", ")}` });
       continue;
     }
-    if (!normalizePhone(clean(row.phone))) missingPhoneCount++;
+    const phoneRaw = clean(row.phone);
+    const phoneMissing = !normalizePhone(phoneRaw);
+    if (phoneMissing) missingPhoneCount++;
+    let warning: string | undefined;
+    if (phoneMissing && phoneRaw) {
+      warning = `phone: ${phoneRaw} (implausible, stored as null)`;
+      warningCount++;
+    } else if (phoneMissing) {
+      warning = `phone: empty (stored as null)`;
+      warningCount++;
+    }
     if (stages.length === 0 && !allStages && !clean(row.stages)) missingStageCount++;
-    // also count if stages empty but raw provided? only if raw empty
     const key = `${normalizeArabic(name)}|${normalizeArabic(gov)}`;
     const isDup = existingKeys.has(key);
     if (isDup) duplicateCount++;
     else newCount++;
-    preview.push({ rowNumber, name, governorate: gov, status: isDup ? "duplicate" : "new" });
+    preview.push({ rowNumber, name, governorate: gov, status: isDup ? "duplicate" : "new", warning });
   }
   return {
-    stats: { totalRows: rows.length, newCount, duplicateCount, invalidCount, missingPhoneCount, missingStageCount },
+    stats: { totalRows: rows.length, newCount, duplicateCount, invalidCount, missingPhoneCount, missingStageCount, warningCount },
     preview: preview.slice(0, 50),
   };
 };

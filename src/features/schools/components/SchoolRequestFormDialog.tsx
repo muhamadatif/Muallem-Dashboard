@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { ChevronLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
@@ -60,6 +60,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
   const [serverError, setServerError] = useState("");
   const [summary, setSummary] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const create = useCreateSchoolRequest();
   const updateMut = useUpdateSchoolRequest();
   const pending = create.isPending || updateMut.isPending;
@@ -139,6 +140,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
         : { schoolName: "School name", governorate: "Governorate", city: "Area", phone: "Phone", subjects: "Subjects", educationStage: "Stages", location: "Location", subjectOther: "Other subject" };
       const missing = [...new Set(parsed.error.issues.map((i) => String(i.path[0] ?? "")).filter(Boolean))].map((f) => fieldLabels[f] ?? f);
       setSummary(missing);
+      requestAnimationFrame(() => summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
       return;
     }
     setSummary([]);
@@ -164,6 +166,14 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
   const formNode = (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {summary.length > 0 && (
+            <div ref={summaryRef} role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              <p className="font-semibold">{ar ? "حقول مطلوبة:" : "Required fields:"}</p>
+              <ul className="mt-1 list-disc ps-5">
+                {summary.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
               <SelectField
@@ -243,7 +253,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={c.phone} htmlFor="request-phone" error={err("phone")}>
+            <FormField label={`${c.phone} (${ar ? "اختياري" : "optional"})`} htmlFor="request-phone" error={err("phone")}>
               <input
                 id="request-phone"
                 dir="ltr"
@@ -283,7 +293,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
             </FormField>
           </div>
 
-          <FormField label={c.subjects} htmlFor="request-subjects" error={err("subjects")}>
+          <FormField label={ar ? "المواد / الدور الوظيفي (ليست المرحلة التعليمية)" : "Subjects / teaching role (not education stage)"} htmlFor="request-subjects" error={err("subjects")}>
             <MultiSelect
               id="request-subjects"
               value={form.subjects}
@@ -311,7 +321,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={`${t.common.stage} · ${c.stagesHint}`} htmlFor="request-stages" error={err("educationStage")}>
+            <FormField label={`${t.common.stage}${ar ? " (المرحلة الدراسية)" : " (education stage)"} · ${c.stagesHint}`} htmlFor="request-stages" error={err("educationStage")}>
               <MultiSelect
                 id="request-stages"
                 value={form.educationStage}
@@ -367,14 +377,6 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
             />
           </FormField>
 
-          {summary.length > 0 && (
-            <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-              <p className="font-semibold">{ar ? "حقول مطلوبة:" : "Required fields:"}</p>
-              <ul className="mt-1 list-disc ps-5">
-                {summary.map((s) => <li key={s}>{s}</li>)}
-              </ul>
-            </div>
-          )}
           {serverError && (
             <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
               {serverError}
