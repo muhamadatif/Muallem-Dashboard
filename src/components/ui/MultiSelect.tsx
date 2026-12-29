@@ -95,11 +95,20 @@ export default function MultiSelect({
       close(false);
     };
     const onReposition = () => updatePosition();
+    // Consume Escape before an enclosing Dialog handles it, so closing the list
+    // does not close (or prompt to discard) the whole form.
+    const onEscape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      close();
+    };
     document.addEventListener("click", onPointer);
+    document.addEventListener("keydown", onEscape, true);
     window.addEventListener("resize", onReposition);
     window.addEventListener("scroll", onReposition, true);
     return () => {
       document.removeEventListener("click", onPointer);
+      document.removeEventListener("keydown", onEscape, true);
       window.removeEventListener("resize", onReposition);
       window.removeEventListener("scroll", onReposition, true);
     };
@@ -139,10 +148,6 @@ export default function MultiSelect({
         if (e.key === " " && query) return;
         e.preventDefault();
         if (filtered[active]) toggle(filtered[active].value);
-        break;
-      case "Escape":
-        e.preventDefault();
-        close();
         break;
       case "Tab":
         close(false);
