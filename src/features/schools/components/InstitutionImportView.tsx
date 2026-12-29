@@ -67,6 +67,13 @@ export default function InstitutionImportView() {
             <p>{ar ? `غير صالحة: ${dryRun.stats.invalidCount}` : `Invalid: ${dryRun.stats.invalidCount}`}</p>
             <p>{ar ? `بدون هاتف: ${dryRun.stats.missingPhoneCount}` : `Missing phone: ${dryRun.stats.missingPhoneCount}`}</p>
             <p>{ar ? `بدون مرحلة: ${dryRun.stats.missingStageCount}` : `Missing stage: ${dryRun.stats.missingStageCount}`}</p>
+            {dryRun.preview.filter((r: any) => r.status === "invalid" && r.error).length > 0 && (
+              <ul className="mt-2 text-xs text-rose-300">
+                {dryRun.preview.filter((r: any) => r.status === "invalid" && r.error).map((r: any) => (
+                  <li key={r.rowNumber}>Row {r.rowNumber}: {r.error}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {committed && (

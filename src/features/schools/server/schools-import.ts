@@ -4,7 +4,7 @@ import { governoratesAr, governoratesEn } from "@/lib/governorates";
 
 export type SchoolImportDryRun = {
   stats: { totalRows: number; newCount: number; duplicateCount: number; invalidCount: number; missingPhoneCount: number; missingStageCount: number };
-  preview: { rowNumber: number; name: string; governorate: string; status: "new" | "duplicate" | "invalid" }[];
+  preview: { rowNumber: number; name: string; governorate: string; status: "new" | "duplicate" | "invalid"; error?: string }[];
 };
 
 const clean = (v?: string) => (v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
@@ -87,7 +87,7 @@ export const dryRunSchoolImport = async (csvText: string): Promise<SchoolImportD
     const { invalid: invalidStages, stages, allStages } = parseStages(clean(row.stages));
     if (invalidStages.length > 0) {
       invalidCount++;
-      preview.push({ rowNumber, name, governorate: gov, status: "invalid" });
+      preview.push({ rowNumber, name, governorate: gov, status: "invalid", error: `stages: ${invalidStages.join(", ")}` });
       continue;
     }
     if (!normalizePhone(clean(row.phone))) missingPhoneCount++;
