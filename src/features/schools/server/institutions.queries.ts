@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatSubjects } from "@/lib/subjects";
+import { optionKey, SCHOOL_TYPES } from "@/lib/options";
 import type { MatchRecord } from "@/features/matching/types";
 
 export type InstitutionRecord = {
@@ -52,7 +53,7 @@ export const listInstitutions = async (): Promise<InstitutionRecord[]> => {
     return {
       id: school.id,
       name: school.name,
-      type: school.type,
+      type: optionKey(SCHOOL_TYPES, school.type),
       applicantType: school.applicantType,
       city: school.city,
       district: school.district,

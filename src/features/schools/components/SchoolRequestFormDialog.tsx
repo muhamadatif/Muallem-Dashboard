@@ -60,6 +60,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
   const [serverError, setServerError] = useState("");
   const [summary, setSummary] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [catalogSubjects, setCatalogSubjects] = useState<{ value: string; label: string }[]>([]);
   const summaryRef = useRef<HTMLDivElement>(null);
   const create = useCreateSchoolRequest();
   const updateMut = useUpdateSchoolRequest();
@@ -68,6 +69,14 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
 
   useEffect(() => {
     if (!open) return;
+    fetch("/api/subjects")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setCatalogSubjects(data.filter((s: any) => s.isActive !== false).map((s: any) => ({ value: s.key, label: lang === "ar" ? s.labelAr : s.labelEn })));
+        }
+      })
+      .catch(() => {});
     if (vacancy) {
       setForm({
         applicantType: (vacancy.school.applicantType as "institution" | "individual") ?? "institution",
@@ -298,7 +307,7 @@ export default function SchoolRequestFormDialog({ open, onClose, vacancy, pageMo
               id="request-subjects"
               value={form.subjects}
               onChange={(subjects) => update({ subjects })}
-              options={[...subjectOptions(lang), ...form.subjects.filter((s) => s.startsWith("custom:")).map((s) => ({ value: s, label: s.slice("custom:".length) }))]}
+              options={[...(catalogSubjects.length ? catalogSubjects : subjectOptions(lang)), ...form.subjects.filter((s) => s.startsWith("custom:")).map((s) => ({ value: s, label: s.slice("custom:".length) }))]}
               placeholder={c.subjectsPlaceholder}
               searchPlaceholder={c.searchSubjects}
               clearLabel={c.clear}

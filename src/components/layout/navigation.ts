@@ -1,4 +1,4 @@
-import { BarChart3, Building2, GitMerge, GraduationCap, Handshake, LayoutDashboard, MessageSquare, MessageSquareText, School, Upload } from "lucide-react";
+import { BarChart3, BookOpen, Building2, GitMerge, GraduationCap, Handshake, LayoutDashboard, MessageSquare, MessageSquareText, School, Upload } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type NavItem = {
@@ -14,7 +14,8 @@ export type NavItem = {
     | "reports"
     | "import"
     | "settings"
-    | "whatsappMessages";
+    | "whatsappMessages"
+  | "subjectsCatalog";
   icon: LucideIcon;
   group?: "settings";
 };
@@ -30,4 +31,5 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/reports", labelKey: "reports", icon: BarChart3 },
   { href: "/import", labelKey: "import", icon: Upload },
   { href: "/settings/whatsapp", labelKey: "whatsappMessages", icon: MessageSquareText, group: "settings" },
+  { href: "/settings/subjects", labelKey: "subjectsCatalog", icon: BookOpen, group: "settings" },
 ];

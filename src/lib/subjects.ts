@@ -48,6 +48,8 @@ export const SUBJECTS: SubjectOption[] = [
   { key: "psychology", ar: "علم النفس", en: "Psychology" },
   { key: "sociology", ar: "علم الاجتماع", en: "Sociology" },
   { key: "economics", ar: "الاقتصاد", en: "Economics", aliases: ["اقتصاد"] },
+  { key: "economics-statistics", ar: "اقتصاد وإحصاء", en: "Economics & Statistics", aliases: ["اقتصاد وإحصاء", "إحصاء"] },
+  { key: "social-studies", ar: "الدراسات الاجتماعية", en: "Social Studies", aliases: ["دراسات اجتماعية", "الدراسات الاجتماعية"] },
   { key: "political-science", ar: "العلوم السياسية", en: "Political Science", aliases: ["علوم سياسية"] },
   { key: "islamic-studies", ar: "التربية الإسلامية", en: "Islamic Studies", aliases: ["تربية إسلامية", "Islamic"] },
   { key: "christian-studies", ar: "التربية المسيحية", en: "Christian Studies", aliases: ["تربية مسيحية", "Christian"] },

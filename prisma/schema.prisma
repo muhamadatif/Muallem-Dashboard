@@ -145,3 +145,17 @@ model WhatsAppTemplate {
   @@index([audience, sortOrder], map: "whatsapp_templates_audience_sort_idx")
   @@map("whatsapp_templates")
 }
+
+model Subject {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  labelAr   String   @map("label_ar")
+  labelEn   String   @map("label_en")
+  aliases   String[] @default([])
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([sortOrder], map: "subjects_sort_idx")
+  @@map("subjects")
+}

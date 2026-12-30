@@ -110,19 +110,43 @@ for (const s of SUBJECTS) {
     SUBJECT_ALIASES.set(normalizeArabic(label), s.key);
   }
 }
-const SUBJECT_ALIAS_ENTRIES = [...SUBJECT_ALIASES.entries()].sort((a, b) => b[0].length - a[0].length);
+let DB_SUBJECT_ALIASES: Map<string, string> | null = null;
+
+const getSubjectAliases = (): Map<string, string> => DB_SUBJECT_ALIASES ?? SUBJECT_ALIASES;
+
+const rebuildSubjectAliasEntries = (): [string, string][] =>
+  [...getSubjectAliases().entries()].sort((a, b) => b[0].length - a[0].length);
 
 const findSubjectKey = (raw: string): string | null => {
+  const aliases = getSubjectAliases();
+  const entries = [...aliases.entries()].sort((a, b) => b[0].length - a[0].length);
   const norm = normalizeArabic(raw);
   if (!norm) return null;
-  const exact = SUBJECT_ALIASES.get(norm);
+  const exact = aliases.get(norm);
   if (exact && exact !== "other") return exact;
-  for (const [alias, key] of SUBJECT_ALIAS_ENTRIES) {
+  for (const [alias, key] of entries) {
     if (key === "other" || alias.length < 3) continue;
     const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     if (new RegExp(`(^|\\s)${escaped}($|\\s|$)`, "i").test(norm)) return key;
   }
   return null;
+};
+
+const loadSubjectAliasesFromDb = async (): Promise<void> => {
+  try {
+    const rows = await prisma.subject.findMany({ where: { isActive: true } });
+    if (!rows.length) return;
+    const map = new Map<string, string>();
+    for (const s of rows) {
+      for (const label of [s.labelAr, s.labelEn, ...(s.aliases ?? [])]) {
+        const norm = normalizeArabic(label);
+        if (norm && !map.has(norm)) map.set(norm, s.key);
+      }
+    }
+    if (map.size) DB_SUBJECT_ALIASES = map;
+  } catch {
+    // fall back to static
+  }
 };
 
 const STAGE_ALIASES = new Map<string, string>();
@@ -292,6 +316,7 @@ export const prepareBulkImport = async (csvText: string): Promise<{
   skippedPreview: { rowNumber: number; reason: ImportSkipReason }[];
   entries: PreparedEntry[];
 }> => {
+  await loadSubjectAliasesFromDb();
   const rows = parseCsv(csvText);
   assertHeaders(rows);
 
